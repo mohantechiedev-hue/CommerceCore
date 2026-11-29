@@ -18,6 +18,7 @@ builder.Services.AddControllers();
 // Application services (business logic). Scoped: one instance per request,
 // sharing that request's DbContext.
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<IProductService, ProductService>();
 
 // Register EF Core with SQL Server. No connection is opened here;
 // EF Core opens one only when a query or SaveChanges needs it.

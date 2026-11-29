@@ -19,6 +19,7 @@ builder.Services.AddControllers();
 // sharing that request's DbContext.
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
 
 // Register EF Core with SQL Server. No connection is opened here;
 // EF Core opens one only when a query or SaveChanges needs it.

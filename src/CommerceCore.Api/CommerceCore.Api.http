@@ -1,0 +1,6 @@
+@CommerceCore.Api_HostAddress = http://localhost:5195
+
+GET {{CommerceCore.Api_HostAddress}}/api/v1/health
+Accept: application/json
+
+###

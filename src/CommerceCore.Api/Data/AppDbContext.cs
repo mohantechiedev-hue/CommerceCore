@@ -1,3 +1,4 @@
+using CommerceCore.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace CommerceCore.Api.Data;
@@ -18,5 +19,16 @@ public class AppDbContext : DbContext
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)
     {
+    }
+
+    public DbSet<Category> Categories => Set<Category>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // Picks up every IEntityTypeConfiguration in this assembly, so new
+        // modules only need to add their own configuration class.
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }

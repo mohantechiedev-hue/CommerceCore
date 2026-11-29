@@ -1,4 +1,5 @@
 using CommerceCore.Api.Data;
+using CommerceCore.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +14,10 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 // Register the MVC controllers that handle HTTP requests.
 builder.Services.AddControllers();
+
+// Application services (business logic). Scoped: one instance per request,
+// sharing that request's DbContext.
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 
 // Register EF Core with SQL Server. No connection is opened here;
 // EF Core opens one only when a query or SaveChanges needs it.

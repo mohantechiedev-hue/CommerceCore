@@ -1,6 +1,8 @@
 using CommerceCore.Api.Dtos.Categories;
 using CommerceCore.Api.Exceptions;
+using CommerceCore.Api.Security;
 using CommerceCore.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CommerceCore.Api.Controllers;
@@ -54,6 +56,7 @@ public class CategoriesController : ControllerBase
 
     /// <summary>Creates a new category.</summary>
     [HttpPost]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(CategoryResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -81,6 +84,7 @@ public class CategoriesController : ControllerBase
 
     /// <summary>Updates the name and description of an active category.</summary>
     [HttpPut("{id:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(CategoryResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -118,6 +122,7 @@ public class CategoriesController : ControllerBase
     /// becomes available for reuse.
     /// </summary>
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken)

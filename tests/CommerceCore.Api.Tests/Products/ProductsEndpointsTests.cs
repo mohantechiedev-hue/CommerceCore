@@ -16,7 +16,8 @@ public class ProductsEndpointsTests : IClassFixture<ApiFactory>
 
     public ProductsEndpointsTests(ApiFactory factory)
     {
-        _client = factory.CreateClient();
+        // Product mutations are admin-only, so act as an admin throughout.
+        _client = AuthTestHelper.CreateAdminClient(factory);
     }
 
     private static string UniqueSku(string prefix) => $"{prefix}-{Guid.NewGuid():N}".ToUpperInvariant();

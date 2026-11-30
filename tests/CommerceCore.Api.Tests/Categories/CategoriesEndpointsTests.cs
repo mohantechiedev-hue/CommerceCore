@@ -15,7 +15,8 @@ public class CategoriesEndpointsTests : IClassFixture<ApiFactory>
 
     public CategoriesEndpointsTests(ApiFactory factory)
     {
-        _client = factory.CreateClient();
+        // Categories mutations are admin-only, so act as an admin throughout.
+        _client = AuthTestHelper.CreateAdminClient(factory);
     }
 
     private static string UniqueName(string prefix) => $"{prefix}-{Guid.NewGuid():N}";

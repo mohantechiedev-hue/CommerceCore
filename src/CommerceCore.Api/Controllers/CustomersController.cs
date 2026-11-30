@@ -1,7 +1,10 @@
+using CommerceCore.Api.Dtos.Auth;
 using CommerceCore.Api.Dtos.Customers;
 using CommerceCore.Api.Dtos.Customers.Addresses;
 using CommerceCore.Api.Exceptions;
+using CommerceCore.Api.Security;
 using CommerceCore.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CommerceCore.Api.Controllers;
@@ -9,11 +12,13 @@ namespace CommerceCore.Api.Controllers;
 /// <summary>
 /// CRUD endpoints for customers and their addresses.
 /// <para>
-/// Deletion is soft: DELETE deactivates the customer instead of removing the row.
-/// Reads only return active customers.
+/// The <c>{id}</c> routes are administrative: they require the Admin role.
+/// A signed-in customer uses the <c>/me</c> routes instead, where the customer
+/// id comes from the validated JWT and never from the request.
 /// </para>
 /// <para>
-/// Addresses are hard-deleted (DELETE removes the row).
+/// Deletion is soft: DELETE deactivates the customer instead of removing the row.
+/// Addresses are hard-deleted.
 /// </para>
 /// </summary>
 [ApiController]
@@ -21,19 +26,257 @@ namespace CommerceCore.Api.Controllers;
 public class CustomersController : ControllerBase
 {
     private readonly ICustomerService _customerService;
+    private readonly IAuthService _authService;
+    private readonly ICurrentUserService _currentUser;
 
-    public CustomersController(ICustomerService customerService)
+    public CustomersController(
+        ICustomerService customerService,
+        IAuthService authService,
+        ICurrentUserService currentUser)
     {
         _customerService = customerService;
+        _authService = authService;
+        _currentUser = currentUser;
     }
 
-    // ========== Customer Endpoints ==========
+    // ========== "Me" Endpoints (authenticated customer) ==========
+
+    /// <summary>
+    /// Returns the authenticated customer's own profile and addresses.
+    /// </summary>
+    [HttpGet("me")]
+    [Authorize(Policy = AuthorizationPolicies.CustomerOrAdmin)]
+    [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetMe(CancellationToken cancellationToken)
+    {
+        if (ResolveCustomerId(out var customerId) is { } authError)
+        {
+            return authError;
+        }
+
+        var customer = await _customerService.GetByIdAsync(customerId, cancellationToken);
+
+        if (customer is null)
+        {
+            return Unauthorized(new ProblemDetails
+            {
+                Title = "Account is not available.",
+                Detail = "The account is inactive or no longer exists.",
+                Status = StatusCodes.Status401Unauthorized
+            });
+        }
+
+        return Ok(customer);
+    }
+
+    /// <summary>
+    /// Updates the authenticated customer's own profile. Only provided fields change.
+    /// </summary>
+    [HttpPut("me")]
+    [Authorize(Policy = AuthorizationPolicies.CustomerOrAdmin)]
+    [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateMe(UpdateCustomerRequest request, CancellationToken cancellationToken)
+    {
+        if (ResolveCustomerId(out var customerId) is { } authError)
+        {
+            return authError;
+        }
+
+        try
+        {
+            var customer = await _customerService.UpdateAsync(customerId, request, cancellationToken);
+
+            if (customer is null)
+            {
+                return Unauthorized(new ProblemDetails
+                {
+                    Title = "Account is not available.",
+                    Detail = "The account is inactive or no longer exists.",
+                    Status = StatusCodes.Status401Unauthorized
+                });
+            }
+
+            return Ok(customer);
+        }
+        catch (DuplicateCustomerEmailException exception)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Title = "Customer email already exists.",
+                Detail = exception.Message,
+                Status = StatusCodes.Status409Conflict
+            });
+        }
+    }
+
+    /// <summary>
+    /// Changes the authenticated customer's own password.
+    /// </summary>
+    [HttpPut("me/password")]
+    [Authorize(Policy = AuthorizationPolicies.CustomerOrAdmin)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangeMyPassword(
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (ResolveCustomerId(out var customerId) is { } authError)
+        {
+            return authError;
+        }
+
+        var result = await _authService.ChangePasswordAsync(customerId, request, cancellationToken);
+
+        return result switch
+        {
+            ChangePasswordResult.Success => Ok(new { message = "Password changed." }),
+            ChangePasswordResult.NotFound => Unauthorized(new ProblemDetails
+            {
+                Title = "Account is not available.",
+                Status = StatusCodes.Status401Unauthorized
+            }),
+            ChangePasswordResult.PasswordNotSet => BadRequest(new ProblemDetails
+            {
+                Title = "Password not set.",
+                Detail = "This account has no password yet. Ask an administrator to set one.",
+                Status = StatusCodes.Status400BadRequest
+            }),
+            _ => BadRequest(new ProblemDetails
+            {
+                Title = "Current password is incorrect.",
+                Status = StatusCodes.Status400BadRequest
+            })
+        };
+    }
+
+    /// <summary>Returns the authenticated customer's own addresses.</summary>
+    [HttpGet("me/addresses")]
+    [Authorize(Policy = AuthorizationPolicies.CustomerOrAdmin)]
+    [ProducesResponseType(typeof(IReadOnlyList<AddressResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetMyAddresses(CancellationToken cancellationToken)
+    {
+        if (ResolveCustomerId(out var customerId) is { } authError)
+        {
+            return authError;
+        }
+
+        var customer = await _customerService.GetByIdAsync(customerId, cancellationToken);
+        if (customer is null)
+        {
+            return Unauthorized(new ProblemDetails
+            {
+                Title = "Account is not available.",
+                Status = StatusCodes.Status401Unauthorized
+            });
+        }
+
+        var addresses = await _customerService.GetAddressesAsync(customerId, cancellationToken);
+        return Ok(addresses);
+    }
+
+    /// <summary>Adds an address for the authenticated customer.</summary>
+    [HttpPost("me/addresses")]
+    [Authorize(Policy = AuthorizationPolicies.CustomerOrAdmin)]
+    [ProducesResponseType(typeof(AddressResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> AddMyAddress(CreateAddressRequest request, CancellationToken cancellationToken)
+    {
+        if (ResolveCustomerId(out var customerId) is { } authError)
+        {
+            return authError;
+        }
+
+        try
+        {
+            var address = await _customerService.AddAddressAsync(customerId, request, cancellationToken);
+
+            return Created($"/api/v1/customers/me/addresses/{address.Id}", address);
+        }
+        catch (ArgumentException)
+        {
+            return Unauthorized(new ProblemDetails
+            {
+                Title = "Account is not available.",
+                Status = StatusCodes.Status401Unauthorized
+            });
+        }
+    }
+
+    /// <summary>Updates one of the authenticated customer's own addresses.</summary>
+    [HttpPut("me/addresses/{addressId:int}")]
+    [Authorize(Policy = AuthorizationPolicies.CustomerOrAdmin)]
+    [ProducesResponseType(typeof(AddressResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateMyAddress(
+        int addressId,
+        UpdateAddressRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (ResolveCustomerId(out var customerId) is { } authError)
+        {
+            return authError;
+        }
+
+        // The service filters by BOTH address id and customer id, so an address
+        // belonging to someone else is treated as "not found" (404).
+        var address = await _customerService.UpdateAddressAsync(customerId, addressId, request, cancellationToken);
+
+        if (address is null)
+        {
+            return NotFound(new ProblemDetails
+            {
+                Title = "Address not found.",
+                Status = StatusCodes.Status404NotFound
+            });
+        }
+
+        return Ok(address);
+    }
+
+    /// <summary>Deletes one of the authenticated customer's own addresses.</summary>
+    [HttpDelete("me/addresses/{addressId:int}")]
+    [Authorize(Policy = AuthorizationPolicies.CustomerOrAdmin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteMyAddress(int addressId, CancellationToken cancellationToken)
+    {
+        if (ResolveCustomerId(out var customerId) is { } authError)
+        {
+            return authError;
+        }
+
+        var deleted = await _customerService.DeleteAddressAsync(customerId, addressId, cancellationToken);
+
+        if (!deleted)
+        {
+            return NotFound(new ProblemDetails
+            {
+                Title = "Address not found.",
+                Status = StatusCodes.Status404NotFound
+            });
+        }
+
+        return NoContent();
+    }
+
+    // ========== Administrative Customer Endpoints ==========
 
     /// <summary>
     /// Returns a single active customer with their addresses, or 404 if not found or inactive.
     /// </summary>
     [HttpGet("{id:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
     {
@@ -52,9 +295,11 @@ public class CustomersController : ControllerBase
     }
 
     /// <summary>
-    /// Creates a new customer.
+    /// Creates a new customer record without a password. Public registration
+    /// uses POST /api/v1/auth/register instead.
     /// </summary>
     [HttpPost]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -84,6 +329,7 @@ public class CustomersController : ControllerBase
     /// Updates an active customer. Only provided fields are updated.
     /// </summary>
     [HttpPut("{id:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -121,6 +367,7 @@ public class CustomersController : ControllerBase
     /// becomes available for reuse.
     /// </summary>
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken)
@@ -139,12 +386,13 @@ public class CustomersController : ControllerBase
         return NoContent();
     }
 
-    // ========== Address Endpoints ==========
+    // ========== Administrative Address Endpoints ==========
 
     /// <summary>
     /// Returns all addresses for an active customer.
     /// </summary>
     [HttpGet("{customerId:int}/addresses")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(IReadOnlyList<AddressResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetAddresses(int customerId, CancellationToken cancellationToken)
@@ -169,6 +417,7 @@ public class CustomersController : ControllerBase
     /// First address automatically becomes default.
     /// </summary>
     [HttpPost("{customerId:int}/addresses")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(AddressResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -199,6 +448,7 @@ public class CustomersController : ControllerBase
     /// Setting IsDefault=true unsets the previous default address.
     /// </summary>
     [HttpPut("{customerId:int}/addresses/{addressId:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(AddressResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -223,6 +473,7 @@ public class CustomersController : ControllerBase
     /// If the deleted address was the default, another address becomes default (if any exist).
     /// </summary>
     [HttpDelete("{customerId:int}/addresses/{addressId:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteAddress(int customerId, int addressId, CancellationToken cancellationToken)
@@ -239,5 +490,24 @@ public class CustomersController : ControllerBase
         }
 
         return NoContent();
+    }
+
+    // ========== Helpers ==========
+
+    /// <summary>
+    /// Returns an error result when there is no authenticated customer, or null
+    /// when a valid customer id was resolved. The id always comes from the JWT.
+    /// </summary>
+    private IActionResult? ResolveCustomerId(out int customerId)
+    {
+        customerId = _currentUser.CustomerId ?? 0;
+
+        return customerId == 0
+            ? Unauthorized(new ProblemDetails
+            {
+                Title = "Authentication required.",
+                Status = StatusCodes.Status401Unauthorized
+            })
+            : null;
     }
 }

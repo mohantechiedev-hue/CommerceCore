@@ -1,4 +1,5 @@
 using CommerceCore.Api.Data;
+using CommerceCore.Api.Security;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,29 @@ namespace CommerceCore.Api.Tests.Infrastructure;
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>
 {
+    /// <summary>
+    /// A throwaway signing key used only by tests. It is long enough for HS256
+    /// and is never used outside the test process.
+    /// </summary>
+    public const string TestJwtKey = "commerce-core-integration-test-signing-key-0123456789";
+
     private readonly string _databaseName = $"CommerceCoreTests_{Guid.NewGuid():N}";
+    private readonly int _authPermitLimit;
+
+    public ApiFactory()
+        : this(authPermitLimit: 1000)
+    {
+    }
+
+    /// <summary>
+    /// Creates a factory with a custom auth rate limit. Used by the rate-limit
+    /// test, which needs a very small window to trigger a 429 quickly.
+    /// Internal so xUnit still sees a single public constructor for the fixture.
+    /// </summary>
+    internal ApiFactory(int authPermitLimit)
+    {
+        _authPermitLimit = authPermitLimit;
+    }
 
     private string ConnectionString =>
         $"Server=(localdb)\\MSSQLLocalDB;Database={_databaseName};Trusted_Connection=True;TrustServerCertificate=True";
@@ -52,6 +75,23 @@ public class ApiFactory : WebApplicationFactory<Program>
             }
 
             services.AddDbContext<AppDbContext>(options => options.UseSqlServer(ConnectionString));
+
+            // Supply test-only JWT settings and a generous auth rate limit.
+            // These Configure actions run after the app's own configuration
+            // binding, so they win without touching user secrets.
+            services.Configure<JwtOptions>(options =>
+            {
+                options.Key = TestJwtKey;
+                options.Issuer = "CommerceCore";
+                options.Audience = "CommerceCoreClients";
+                options.AccessTokenMinutes = 15;
+            });
+
+            services.Configure<AuthRateLimitOptions>(options =>
+            {
+                options.AuthPermitLimit = _authPermitLimit;
+                options.AuthWindowSeconds = 60;
+            });
         });
     }
 

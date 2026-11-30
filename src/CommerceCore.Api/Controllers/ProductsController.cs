@@ -1,6 +1,8 @@
 using CommerceCore.Api.Dtos.Products;
 using CommerceCore.Api.Exceptions;
+using CommerceCore.Api.Security;
 using CommerceCore.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CommerceCore.Api.Controllers;
@@ -76,6 +78,7 @@ public class ProductsController : ControllerBase
     /// Creates a new product.
     /// </summary>
     [HttpPost]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(ProductResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -114,6 +117,7 @@ public class ProductsController : ControllerBase
     /// Updates an active product. Only provided fields are updated.
     /// </summary>
     [HttpPut("{id:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(ProductResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -160,6 +164,7 @@ public class ProductsController : ControllerBase
     /// becomes available for reuse.
     /// </summary>
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken)

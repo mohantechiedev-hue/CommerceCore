@@ -16,6 +16,23 @@ public class Customer
 
     public string? Phone { get; set; }
 
+    /// <summary>
+    /// The hashed password. Never returned by the API and never logged.
+    /// <para>
+    /// Nullable on purpose: customers created before the auth module existed
+    /// are still valid records. They simply cannot log in until an
+    /// administrator sets a password for them.
+    /// </para>
+    /// </summary>
+    public string? PasswordHash { get; set; }
+
+    /// <summary>
+    /// Authorization role: "Customer" or "Admin".
+    /// Public registration always writes "Customer"; only trusted code
+    /// (an administrator or a database operator) may change it.
+    /// </summary>
+    public string Role { get; set; } = "Customer";
+
     public bool IsActive { get; set; } = true;
 
     public DateTime CreatedAtUtc { get; set; }

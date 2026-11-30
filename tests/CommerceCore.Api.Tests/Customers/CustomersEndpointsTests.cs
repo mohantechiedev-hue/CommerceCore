@@ -16,7 +16,8 @@ public class CustomersEndpointsTests : IClassFixture<ApiFactory>
 
     public CustomersEndpointsTests(ApiFactory factory)
     {
-        _client = factory.CreateClient();
+        // Administrative customer endpoints are admin-only, so act as an admin.
+        _client = AuthTestHelper.CreateAdminClient(factory);
     }
 
     private static string UniqueEmail(string prefix) => $"{prefix}-{Guid.NewGuid():N}@test.com".ToLowerInvariant();

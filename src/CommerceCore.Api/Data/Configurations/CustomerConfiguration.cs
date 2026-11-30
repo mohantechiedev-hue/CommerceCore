@@ -30,6 +30,21 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.Phone)
             .HasMaxLength(20);
 
+        // PBKDF2 hashes produced by PasswordHasher are short, but the column is
+        // intentionally generous so a future algorithm change does not require
+        // another migration.
+        builder.Property(c => c.PasswordHash)
+            .HasMaxLength(512);
+
+        builder.Property(c => c.Role)
+            .IsRequired()
+            .HasMaxLength(50)
+            .HasDefaultValue("Customer");
+
+        // Index for role-based queries (for example, "list every admin").
+        builder.HasIndex(c => c.Role)
+            .HasDatabaseName("IX_Customers_Role");
+
         builder.Property(c => c.IsActive)
             .IsRequired();
 

@@ -28,7 +28,11 @@ public class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:DefaultConnection"] =
-                        "Server=(localdb)\\MSSQLLocalDB;Database=CommerceCoreTests;Trusted_Connection=True;TrustServerCertificate=True"
+                        "Server=(localdb)\\MSSQLLocalDB;Database=CommerceCoreTests;Trusted_Connection=True;TrustServerCertificate=True",
+
+                    // Startup refuses to run without a signing key. The health
+                    // endpoint does not use it, but the host must still boot.
+                    ["Jwt:Key"] = Infrastructure.ApiFactory.TestJwtKey
                 });
             });
         });

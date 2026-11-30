@@ -144,9 +144,20 @@ namespace CommerceCore.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("PasswordHash")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
                     b.Property<string>("Phone")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("Customer");
 
                     b.HasKey("Id");
 
@@ -157,6 +168,9 @@ namespace CommerceCore.Api.Data.Migrations
 
                     b.HasIndex("IsActive")
                         .HasDatabaseName("IX_Customers_IsActive");
+
+                    b.HasIndex("Role")
+                        .HasDatabaseName("IX_Customers_Role");
 
                     b.ToTable("Customers", (string)null);
                 });

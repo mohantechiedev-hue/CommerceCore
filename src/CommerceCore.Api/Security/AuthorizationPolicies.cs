@@ -11,4 +11,8 @@ public static class AuthorizationPolicies
 
     /// <summary>Authenticated users with either the Customer or Admin role.</summary>
     public const string CustomerOrAdmin = "CustomerOrAdmin";
+
+    /// <summary>Only authenticated users with the Customer role.
+    /// Admins are explicitly excluded from customer-facing endpoints.</summary>
+    public const string CustomerOnly = "CustomerOnly";
 }

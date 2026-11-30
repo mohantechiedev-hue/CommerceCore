@@ -57,6 +57,33 @@ public static class AuthTestHelper
         return factory.CreateClientWithToken(CreateAdminToken(factory));
     }
 
+    /// <summary>Creates a customer and returns an HttpClient authenticated as that customer.</summary>
+    public static HttpClient CreateCustomerClient(ApiFactory factory, string email, string password = CustomerPassword)
+    {
+        using var scope = factory.Services.CreateScope();
+
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Customer>>();
+        var tokenService = scope.ServiceProvider.GetRequiredService<IJwtTokenService>();
+
+        var customer = new Customer
+        {
+            Email = email,
+            FirstName = "Test",
+            LastName = "Customer",
+            IsActive = true,
+            CreatedAtUtc = DateTime.UtcNow,
+            Role = Roles.Customer
+        };
+        customer.PasswordHash = hasher.HashPassword(customer, password);
+
+        db.Customers.Add(customer);
+        db.SaveChanges();
+
+        var token = tokenService.CreateAccessToken(customer).AccessToken;
+        return factory.CreateClientWithToken(token);
+    }
+
     /// <summary>Returns an HttpClient with the given bearer token attached.</summary>
     public static HttpClient CreateClientWithToken(this ApiFactory factory, string token)
     {

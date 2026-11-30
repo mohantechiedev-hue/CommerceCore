@@ -31,6 +31,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
@@ -90,6 +91,11 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy(AuthorizationPolicies.CustomerOrAdmin, policy =>
         policy.RequireRole(Roles.Customer, Roles.Admin));
+
+    // Customer-only: for endpoints where only customers (not admins) should act.
+    // Admins must use the administrative endpoints instead.
+    options.AddPolicy(AuthorizationPolicies.CustomerOnly, policy =>
+        policy.RequireRole(Roles.Customer));
 });
 
 // Basic per-IP rate limiting for the auth endpoints.

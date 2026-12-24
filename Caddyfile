@@ -1,0 +1,50 @@
+# ---------------------------------------------------------------------------
+# CommerceCore - local Caddy configuration (Phase 6.1)
+#
+# Caddy is the single browser entry point and terminates HTTPS:
+#   /api/*     -> ASP.NET Core backend (Kestrel, plain HTTP inside the network)
+#   /health/*  -> ASP.NET Core backend (liveness/readiness probes)
+#   /uploads/* -> ASP.NET Core backend (product images on the uploads volume)
+#   /*         -> nginx serving the built React SPA
+#
+# TLS uses Caddy's internal local CA (no public ACME request for localhost).
+# Trust that CA on the host for a warning-free browser, or use `curl -k`.
+#
+# Rate limiting is deliberately NOT configured here. Standard Caddy has no
+# built-in rate limiter; API rate limiting is an ASP.NET Core concern and is
+# introduced in Batch 6.3.
+# ---------------------------------------------------------------------------
+
+https://localhost {
+	# Local, self-managed certificate authority for localhost.
+	tls internal
+
+	# Compression for text responses.
+	encode gzip zstd
+
+	# Infrastructure health probes. These live outside /api so they are clearly
+	# separate from application routes, but they must still reach the backend.
+	handle /health/* {
+		reverse_proxy backend:5195
+	}
+
+	# API traffic. Caddy sets X-Forwarded-Proto and replaces X-Forwarded-For
+	# with the real client address. The API trusts those headers only from
+	# Caddy's fixed container address (172.28.0.10), so direct clients cannot
+	# spoof them.
+	handle /api/* {
+		reverse_proxy backend:5195
+	}
+
+	# Product images are static files served by the API from the uploads
+	# volume. They must be handled before the SPA catch-all; otherwise Caddy
+	# would ask nginx for a path that only the backend has.
+	handle /uploads/* {
+		reverse_proxy backend:5195
+	}
+
+	# Everything else is the single-page application.
+	handle {
+		reverse_proxy frontend:80
+	}
+}

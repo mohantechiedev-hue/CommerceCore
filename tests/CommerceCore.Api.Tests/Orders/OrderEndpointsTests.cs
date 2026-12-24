@@ -415,6 +415,55 @@ public class OrderEndpointsTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Admin_GetAllOrders_SearchByOrderNumber_ReturnsMatchingOrders()
+    {
+        // Arrange
+        var email = UniqueEmail("searchorder");
+        var sku = UniqueSku("SRCHORD");
+        var (client, product) = await CreateProductAndClientAsync(email, sku, stock: 100);
+        var adminClient = AuthTestHelper.CreateAdminClient(_factory);
+
+        var order1 = await CreateOrderAndGetResponse(client, product.Id, 1);
+        var order2 = await CreateOrderAndGetResponse(client, product.Id, 1);
+
+        // Act - exact order number, with the display prefix and spaces.
+        var exactResponse = await adminClient.GetAsync(
+            $"/api/v1/orders/admin/orders?search=%20%23{order2.Id}%20&page=1&pageSize=100");
+        exactResponse.EnsureSuccessStatusCode();
+        var exactPaged = await exactResponse.Content.ReadFromJsonAsync<PagedResponse<OrderResponse>>();
+
+        // Assert
+        Assert.NotNull(exactPaged);
+        Assert.Contains(exactPaged!.Items, o => o.Id == order2.Id);
+        Assert.DoesNotContain(exactPaged.Items, o => o.Id == order1.Id);
+        Assert.All(exactPaged.Items, o => Assert.Contains(order2.Id.ToString(), o.Id.ToString()));
+
+        // Partial order number search, combined with status filter.
+        var partialResponse = await adminClient.GetAsync(
+            $"/api/v1/orders/admin/orders?search={order2.Id}&status=Pending&page=1&pageSize=100");
+        partialResponse.EnsureSuccessStatusCode();
+        var partialPaged = await partialResponse.Content.ReadFromJsonAsync<PagedResponse<OrderResponse>>();
+        Assert.NotNull(partialPaged);
+        Assert.Contains(partialPaged!.Items, o => o.Id == order2.Id);
+        Assert.All(partialPaged.Items, o => Assert.Equal(OrderStatus.Pending, o.Status));
+    }
+
+    [Fact]
+    public async Task Admin_GetAllOrders_SearchWithNoMatchingNumber_ReturnsEmptyPage()
+    {
+        var adminClient = AuthTestHelper.CreateAdminClient(_factory);
+
+        var response = await adminClient.GetAsync(
+            "/api/v1/orders/admin/orders?search=not-an-order-number&page=1&pageSize=20");
+
+        response.EnsureSuccessStatusCode();
+        var paged = await response.Content.ReadFromJsonAsync<PagedResponse<OrderResponse>>();
+        Assert.NotNull(paged);
+        Assert.Empty(paged!.Items);
+        Assert.Equal(0, paged.TotalCount);
+    }
+
+    [Fact]
     public async Task Admin_GetOrderById_ReturnsOrder()
     {
         // Arrange

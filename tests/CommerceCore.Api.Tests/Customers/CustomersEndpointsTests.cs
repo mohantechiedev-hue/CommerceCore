@@ -299,7 +299,7 @@ public class CustomersEndpointsTests : IClassFixture<ApiFactory>
         Assert.Equal("Springfield", address.City);
         Assert.Equal("IL", address.State);
         Assert.Equal("62701", address.PostalCode);
-        Assert.Equal("USA", address.Country);
+        Assert.Equal("India", address.Country);
         Assert.True(address.IsDefault);
     }
 

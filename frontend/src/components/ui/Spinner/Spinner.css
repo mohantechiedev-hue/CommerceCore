@@ -1,0 +1,35 @@
+.spinner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spinner__circle {
+  display: block;
+  border: 2px solid var(--color-border-strong);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spinner-rotate 0.7s linear infinite;
+}
+
+.spinner--sm .spinner__circle {
+  width: 14px;
+  height: 14px;
+}
+
+.spinner--md .spinner__circle {
+  width: 20px;
+  height: 20px;
+}
+
+.spinner--lg .spinner__circle {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+}
+
+@keyframes spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}

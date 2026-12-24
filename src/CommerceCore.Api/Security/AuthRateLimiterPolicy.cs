@@ -11,6 +11,10 @@ namespace CommerceCore.Api.Security;
 /// limits from dependency injection. Tests override those limits without
 /// touching production settings.
 /// </para>
+/// <para>
+/// Windows are counted in process memory, so limits are per API instance. A
+/// multi-instance deployment needs a distributed limiter for global limits.
+/// </para>
 /// </summary>
 public sealed class AuthRateLimiterPolicy : IRateLimiterPolicy<string>
 {
@@ -31,7 +35,9 @@ public sealed class AuthRateLimiterPolicy : IRateLimiterPolicy<string>
     public RateLimitPartition<string> GetPartition(HttpContext httpContext)
     {
         // The partition key groups requests from the same caller. Behind a
-        // reverse proxy this should use the forwarded client IP instead.
+        // trusted reverse proxy (or configured edge client-IP header) the
+        // forwarded-headers / client-IP middleware has already replaced
+        // RemoteIpAddress with the real client address.
         var clientKey = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
         return RateLimitPartition.GetFixedWindowLimiter(clientKey, _ => new FixedWindowRateLimiterOptions

@@ -1,7 +1,6 @@
 using System.Net;
-using Microsoft.AspNetCore.Hosting;
+using CommerceCore.Api.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 
 namespace CommerceCore.Api.Tests;
 
@@ -13,31 +12,17 @@ namespace CommerceCore.Api.Tests;
 /// production uses.
 /// </para>
 /// </summary>
-public class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public class HealthEndpointTests : IDisposable
 {
+    private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
 
-    public HealthEndpointTests(WebApplicationFactory<Program> factory)
+    public HealthEndpointTests()
     {
-        // The API refuses to start without a connection string. Tests never
-        // touch the database, so a local placeholder is enough to boot it.
-        var configuredFactory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.ConfigureAppConfiguration((_, configuration) =>
-            {
-                configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:DefaultConnection"] =
-                        "Server=(localdb)\\MSSQLLocalDB;Database=CommerceCoreTests;Trusted_Connection=True;TrustServerCertificate=True",
-
-                    // Startup refuses to run without a signing key. The health
-                    // endpoint does not use it, but the host must still boot.
-                    ["Jwt:Key"] = Infrastructure.ApiFactory.TestJwtKey
-                });
-            });
-        });
-
-        _client = configuredFactory.CreateClient();
+        // TestHost supplies the startup connection string through the host
+        // configuration, so this test does not depend on developer secrets.
+        _factory = TestHost.CreateWithDatabaseConnectionString(TestHost.PlaceholderConnectionString);
+        _client = _factory.CreateClient();
     }
 
     [Fact]
@@ -49,5 +34,11 @@ public class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
 
         var body = await response.Content.ReadAsStringAsync();
         Assert.Contains("Healthy", body);
+    }
+
+    public void Dispose()
+    {
+        _client.Dispose();
+        _factory.Dispose();
     }
 }

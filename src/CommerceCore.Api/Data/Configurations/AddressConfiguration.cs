@@ -41,7 +41,7 @@ public class AddressConfiguration : IEntityTypeConfiguration<Address>
         builder.Property(a => a.Country)
             .IsRequired()
             .HasMaxLength(100)
-            .HasDefaultValue("USA");
+            .HasDefaultValue("India");
 
         builder.Property(a => a.IsDefault)
             .IsRequired()

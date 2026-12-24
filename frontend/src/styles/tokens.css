@@ -1,0 +1,138 @@
+/* ===========================================================================
+   CommerceCore fonts
+   ---------------------------------------------------------------------------
+   Bricolage Grotesque (display) and Instrument Sans (body) are self-hosted
+   under the SIL Open Font License. See ./assets/fonts/OFL-*.txt. Keeping the
+   files local means the storefront works offline and under the strict
+   font-src 'self' Content Security Policy.
+   =========================================================================== */
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 400 800;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('../assets/fonts/bricolage-grotesque-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('../assets/fonts/instrument-sans-latin.woff2') format('woff2');
+}
+
+/* ===========================================================================
+   Design tokens — Premium Industrial Futuristic
+   ---------------------------------------------------------------------------
+   Graphite and deep navy frames, bright clean content surfaces and electric
+   cyan as the primary signal with a restrained signal-orange highlight; the
+   orange is used only for micro-accents and stock tags.
+   =========================================================================== */
+
+:root {
+  /* --- Surfaces and text ------------------------------------------------ */
+  --color-bg: #eef2f7;
+  --color-bg-deep: #e3e9f1;
+  --color-surface: #ffffff;
+  --color-surface-muted: #e9eef4;
+  --color-surface-strong: #f7f9fc;
+  --color-ink: #08111f;
+  --color-ink-2: #0d1a2d;
+  --color-ink-3: #13243c;
+  --color-border: #d5dee9;
+  --color-border-strong: #aebccd;
+  --color-ink-border: rgba(151, 222, 255, 0.18);
+
+  --color-text: #101a2a;
+  --color-text-soft: #3d4c62;
+  --color-text-muted: #607187;
+  --color-text-inverse: #f4fbff;
+  --color-text-inverse-soft: #b9ccdf;
+
+  /* --- Accents ----------------------------------------------------------- */
+  /* Deep teal-cyan is the accessible text/link accent on light surfaces.
+     The brighter electric cyan is used for dark surfaces, glows and borders. */
+  --color-accent: #08738c;
+  --color-accent-hover: #065c70;
+  --color-accent-active: #044b5c;
+  --color-accent-soft: #e1f5fa;
+  --color-accent-border: #a3dfed;
+  --color-cyan: #22d3ee;
+  --color-cyan-strong: #06b6d4;
+  --color-cyan-glow: rgba(34, 211, 238, 0.35);
+
+  --color-highlight: #ff6b2c;
+  --color-highlight-soft: #fff1e8;
+  --color-highlight-border: #ffc7a8;
+
+  /* --- Feedback --------------------------------------------------------- */
+  --color-success: #13795b;
+  --color-success-bg: #e5f6ef;
+  --color-success-border: #b2dfce;
+
+  --color-warning: #95530a;
+  --color-warning-bg: #fdf3e4;
+  --color-warning-border: #f0d2a5;
+
+  --color-danger: #b42318;
+  --color-danger-bg: #fdeceb;
+  --color-danger-border: #f3c3bf;
+
+  --color-info: #175fa5;
+  --color-info-bg: #e8f2fc;
+  --color-info-border: #bcd6f3;
+
+  /* --- Spacing: a 4px base scale ---------------------------------------- */
+  --space-1: 0.25rem; /*  4px */
+  --space-2: 0.5rem; /*   8px */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem; /*    16px */
+  --space-5: 1.5rem; /*  24px */
+  --space-6: 2rem; /*    32px */
+  --space-7: 3rem; /*    48px */
+  --space-8: 4rem; /*    64px */
+
+  /* --- Shape ------------------------------------------------------------ */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* --- Elevation -------------------------------------------------------- */
+  --shadow-sm: 0 1px 2px rgba(8, 17, 31, 0.06), 0 4px 12px rgba(8, 17, 31, 0.03);
+  --shadow-md: 0 10px 30px rgba(8, 17, 31, 0.09);
+  --shadow-lg: 0 24px 60px rgba(8, 17, 31, 0.2);
+
+  /* --- Typography ------------------------------------------------------- */
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Instrument Sans', system-ui,
+    -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+    monospace;
+
+  --text-xs: 0.75rem; /*   12px */
+  --text-sm: 0.875rem; /*  14px */
+  --text-base: 1rem; /*    16px */
+  --text-md: 1.125rem; /*  18px */
+  --text-lg: 1.375rem; /*  22px */
+  --text-xl: 1.625rem; /*  26px */
+  --text-2xl: 2.125rem; /* 34px */
+  --text-3xl: 2.75rem; /*  44px */
+
+  --leading-tight: 1.05;
+  --leading-normal: 1.55;
+
+  /* --- Layout ----------------------------------------------------------- */
+  --container: 1240px;
+  --header-height: 68px;
+  --sidebar-width: 244px;
+
+  --focus-ring: 0 0 0 3px rgba(34, 211, 238, 0.45);
+  --transition: 180ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}

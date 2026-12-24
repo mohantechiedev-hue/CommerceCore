@@ -33,7 +33,7 @@ public class CreateAddressRequest
     public string PostalCode { get; set; } = string.Empty;
 
     [StringLength(100)]
-    public string Country { get; set; } = "USA";
+    public string Country { get; set; } = "India";
 
     public bool IsDefault { get; set; } = false;
 }

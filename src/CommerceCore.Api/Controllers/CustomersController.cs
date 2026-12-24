@@ -365,25 +365,42 @@ public class CustomersController : ControllerBase
     /// <summary>
     /// Deactivates a customer (soft delete). The row is kept and its email
     /// becomes available for reuse.
+    /// <para>
+    /// Admins cannot deactivate themselves or another Admin. The caller id is
+    /// always taken from the validated JWT, never from the request.
+    /// </para>
     /// </summary>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken)
     {
-        var deactivated = await _customerService.DeactivateAsync(id, cancellationToken);
-
-        if (!deactivated)
+        if (ResolveCustomerId(out var callerId) is { } authError)
         {
-            return NotFound(new ProblemDetails
+            return authError;
+        }
+
+        var result = await _customerService.DeactivateAsync(id, callerId, cancellationToken);
+
+        return result switch
+        {
+            DeactivateCustomerResult.Deactivated => NoContent(),
+            DeactivateCustomerResult.NotFound => NotFound(new ProblemDetails
             {
                 Title = "Customer not found.",
                 Status = StatusCodes.Status404NotFound
-            });
-        }
-
-        return NoContent();
+            }),
+            DeactivateCustomerResult.Forbidden => StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Title = "Customer cannot be deactivated.",
+                Detail = "An administrator cannot deactivate themselves or another administrator.",
+                Status = StatusCodes.Status403Forbidden
+            }),
+            _ => StatusCode(StatusCodes.Status500InternalServerError)
+        };
     }
 
     // ========== Administrative Address Endpoints ==========

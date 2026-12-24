@@ -1,0 +1,58 @@
+{
+	email {$ACME_EMAIL}
+	admin off
+}
+
+# ---------------------------------------------------------------------------
+# CommerceCore - production Caddy configuration
+#
+# Caddy obtains and renews a public TLS certificate for APP_DOMAIN through
+# Let's Encrypt / ZeroSSL automatically. The domain must already point at this
+# server and TCP 80 + 443 must be reachable from the internet.
+#
+# Routing:
+#   /api/*     -> ASP.NET Core backend
+#   /health/*  -> ASP.NET Core backend (liveness/readiness)
+#   /uploads/* -> ASP.NET Core backend (product images)
+#   /*         -> nginx serving the React SPA
+#
+# Set APP_DOMAIN and ACME_EMAIL in .env.production.
+# ---------------------------------------------------------------------------
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	# Response hardening. The API adds its own JSON-specific headers; these
+	# cover the SPA and are safe defaults for a static site + JSON API.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	handle /health/* {
+		reverse_proxy backend:5195
+	}
+
+	handle /api/* {
+		reverse_proxy backend:5195
+	}
+
+	handle /uploads/* {
+		reverse_proxy backend:5195
+	}
+
+	handle {
+		reverse_proxy frontend:80
+	}
+
+	# Caddy writes structured access logs to stdout, which Docker captures
+	# and rotates (see docker-compose.prod.yml).
+	log {
+		output stdout
+		format json
+	}
+}

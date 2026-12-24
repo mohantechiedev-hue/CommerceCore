@@ -22,6 +22,12 @@ public class ProductResponse
 
     public string CategoryName { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Public, root-relative URL of the product image, or null when the
+    /// product has none. Example: "/uploads/products/{guid}.png".
+    /// </summary>
+    public string? ImageUrl { get; init; }
+
     public bool IsActive { get; init; }
 
     public DateTime CreatedAtUtc { get; init; }

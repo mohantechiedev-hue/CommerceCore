@@ -30,6 +30,16 @@ public class CategoryService : ICategoryService
         return categories.Select(ToResponse).ToList();
     }
 
+    public async Task<IReadOnlyList<CategoryResponse>> GetAllForAdminAsync(CancellationToken cancellationToken = default)
+    {
+        var categories = await _db.Categories
+            .AsNoTracking()
+            .OrderBy(c => c.Name)
+            .ToListAsync(cancellationToken);
+
+        return categories.Select(ToResponse).ToList();
+    }
+
     public async Task<CategoryResponse?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var category = await _db.Categories
@@ -61,7 +71,7 @@ public class CategoryService : ICategoryService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
         {
             // The filtered unique index is the final guard. Two concurrent
             // requests can both pass the check above; the database rejects
@@ -96,7 +106,7 @@ public class CategoryService : ICategoryService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
         {
             throw new DuplicateCategoryNameException(name);
         }
@@ -117,6 +127,36 @@ public class CategoryService : ICategoryService
         category.IsActive = false;
         await _db.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    public async Task<CategoryResponse?> ReactivateAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var category = await _db.Categories
+            .FirstOrDefaultAsync(c => c.Id == id && !c.IsActive, cancellationToken);
+
+        if (category is null)
+        {
+            return null;
+        }
+
+        if (await NameExistsAsync(category.Name, excludeId: id, cancellationToken))
+        {
+            throw new DuplicateCategoryNameException(category.Name);
+        }
+
+        category.IsActive = true;
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
+        {
+            // The filtered unique index rejects a race with another activation.
+            throw new DuplicateCategoryNameException(category.Name);
+        }
+
+        return ToResponse(category);
     }
 
     private Task<bool> NameExistsAsync(string name, int? excludeId, CancellationToken cancellationToken)

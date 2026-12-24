@@ -8,6 +8,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!--
+      Microsoft.Data.SqlClient 6.1.7 brings in Microsoft.Bcl.Cryptography 10.0.2,
+      which is affected by CVE-2026-128145 (JSON/CBOR denial of service).
+      Referencing the patched version directly overrides the transitive one.
+      Remove this once SqlClient depends on 10.0.16 or later.
+    -->
+    <PackageReference Include="AWSSDK.Core" Version="4.0.4" />
+    <PackageReference Include="AWSSDK.S3" Version="4.0.11.1" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

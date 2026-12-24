@@ -1,4 +1,5 @@
 using CommerceCore.Api.Dtos.Auth;
+using CommerceCore.Api.Models;
 
 namespace CommerceCore.Api.Services;
 
@@ -30,6 +31,14 @@ public interface IAuthService
     /// </summary>
     Task<AuthResponse?> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Loads the active account for an email after authentication so a refresh
+    /// token can be issued for it.
+    /// </summary>
+    Task<Customer?> GetActiveCustomerByEmailAsync(
+        string email,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Changes the password of the authenticated customer.</summary>
     Task<ChangePasswordResult> ChangePasswordAsync(
         int customerId,
@@ -37,11 +46,13 @@ public interface IAuthService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sets a password for any active customer. Intended for administrators
-    /// assisting a pre-auth customer or performing a supported reset.
+    /// Sets a password for an active account of the expected role. Intended for
+    /// administrators assisting a pre-auth customer or resetting a staff
+    /// account through the dedicated staff endpoint.
     /// </summary>
     Task<bool> SetPasswordAsync(
         int customerId,
         SetPasswordRequest request,
+        string requiredRole,
         CancellationToken cancellationToken = default);
 }

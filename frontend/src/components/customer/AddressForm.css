@@ -1,0 +1,44 @@
+/* ===========================================================================
+   Address form (shared by the address book and checkout)
+   =========================================================================== */
+
+.address-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.address-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.address-form__error {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-danger-bg, #fdecea);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.address-form__checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+}
+
+.address-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 620px) {
+  .address-form__grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -15,7 +15,7 @@ namespace CommerceCore.Api.Controllers;
 /// This ensures customers can only access their own orders.
 /// </para>
 /// <para>
-/// Admin endpoints are under <c>/admin</c> and require the Admin role.
+/// Staff endpoints are under <c>/admin</c> and require the Staff or Admin role.
 /// </para>
 /// </summary>
 [ApiController]
@@ -53,7 +53,7 @@ public class OrdersController : ControllerBase
 
         try
         {
-            var order = await _orderService.CreateOrderAsync(customerId, cancellationToken);
+            var order = await _orderService.CreateOrderAsync(customerId, request.ShippingAddressId, cancellationToken);
             return Created($"/api/v1/orders/me/{order.Id}", order);
         }
         catch (CartEmptyException)
@@ -61,6 +61,24 @@ public class OrdersController : ControllerBase
             return BadRequest(new ProblemDetails
             {
                 Title = "Cart is empty.",
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
+        catch (AddressRequiredException exception)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Delivery address required.",
+                Detail = exception.Message,
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
+        catch (AddressNotFoundException exception)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Delivery address not found.",
+                Detail = exception.Message,
                 Status = StatusCodes.Status400BadRequest
             });
         }
@@ -144,14 +162,73 @@ public class OrdersController : ControllerBase
         return Ok(order);
     }
 
+    /// <summary>
+    /// Cancels an order belonging to the authenticated customer.
+    /// Only allowed for Pending or Confirmed orders. Restores stock.
+    /// </summary>
+    [HttpPost("me/{orderId:int}/cancel")]
+    [Authorize(Policy = AuthorizationPolicies.CustomerOnly)]
+    [ProducesResponseType(typeof(OrderResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CancelMyOrder(int orderId, CancellationToken cancellationToken)
+    {
+        if (ResolveCustomerId(out var customerId) is { } authError)
+        {
+            return authError;
+        }
+
+        try
+        {
+            var order = await _orderService.CancelOrderAsync(customerId, orderId, cancellationToken);
+
+            if (order is null)
+            {
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Order not found.",
+                    Status = StatusCodes.Status404NotFound
+                });
+            }
+
+            return Ok(order);
+        }
+        catch (InvalidOrderStatusTransitionException exception)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Invalid status transition.",
+                Detail = exception.Message,
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
+        catch (InvalidOperationException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (InvalidOperationException)
+        {
+            // Concurrency conflict after retries
+            return Conflict(new ProblemDetails
+            {
+                Title = "Concurrency conflict.",
+                Detail = "Order was modified by another request. Please retry.",
+                Status = StatusCodes.Status409Conflict
+            });
+        }
+    }
+
     // ========== Admin Endpoints ==========
 
     /// <summary>
-    /// Returns all orders (paginated, optionally filtered by status). Admin only.
+    /// Returns all orders (paginated, optionally filtered by status or searched
+    /// by order number). Staff or Admin.
     /// </summary>
     [HttpGet("admin/orders")]
-    [HttpGet("/api/v1/admin/orders")]
-    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
+    [Authorize(Policy = AuthorizationPolicies.StaffOrAdmin)]
     [ProducesResponseType(typeof(PagedResponse<OrderResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -159,18 +236,18 @@ public class OrdersController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         [FromQuery] string? status = null,
+        [FromQuery] string? search = null,
         CancellationToken cancellationToken = default)
     {
-        var orders = await _orderService.GetAllOrdersAsync(page, pageSize, status, cancellationToken);
+        var orders = await _orderService.GetAllOrdersAsync(page, pageSize, status, search, cancellationToken);
         return Ok(orders);
     }
 
     /// <summary>
-    /// Returns a specific order by ID. Admin only.
+    /// Returns a specific order by ID. Staff or Admin.
     /// </summary>
     [HttpGet("admin/orders/{orderId:int}")]
-    [HttpGet("/api/v1/admin/orders/{orderId:int}")]
-    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
+    [Authorize(Policy = AuthorizationPolicies.StaffOrAdmin)]
     [ProducesResponseType(typeof(OrderResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -192,12 +269,11 @@ public class OrdersController : ControllerBase
     }
 
     /// <summary>
-    /// Updates an order's status. Admin only.
+    /// Updates an order's status. Staff or Admin.
     /// Validates transitions and restores stock on eligible cancellations.
     /// </summary>
     [HttpPut("admin/orders/{orderId:int}/status")]
-    [HttpPut("/api/v1/admin/orders/{orderId:int}/status")]
-    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
+    [Authorize(Policy = AuthorizationPolicies.StaffOrAdmin)]
     [ProducesResponseType(typeof(OrderResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

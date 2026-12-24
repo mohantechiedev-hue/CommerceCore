@@ -1,0 +1,308 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  NPM_CONFIG_AUDIT: false
+  NPM_CONFIG_FUND: false
+
+jobs:
+  backend:
+    name: Backend (.NET 10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      # Real SQL Server for the integration tests. LocalDB is Windows-only,
+      # so the suite picks this server up through COMMERCECORE_TEST_SQL*.
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: ${{ secrets.COMMERCECORE_CI_SQL_PASSWORD }}
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S tcp:127.0.0.1,1433 -U sa -P \"$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null || /opt/mssql-tools/bin/sqlcmd -S tcp:127.0.0.1,1433 -U sa -P \"$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 10s
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore dependencies
+        run: dotnet restore CommerceCore.sln
+
+      - name: Install EF Core tools
+        run: dotnet tool install --global dotnet-ef --version 10.0.15
+
+      - name: Build solution
+        run: dotnet build CommerceCore.sln --no-restore -c Release
+
+      - name: Verify model has no pending changes
+        run: |
+          # Design-time build only. The connection is never opened by this check;
+          # disposable values are generated per run so no credential is stored in YAML.
+          design_time_password="$(openssl rand -hex 16)-Aa1!"
+          export ConnectionStrings__DefaultConnection="Server=127.0.0.1,1433;Database=DesignTimeCheck;User Id=sa;Password=${design_time_password};Encrypt=False;TrustServerCertificate=True;"
+          export Jwt__Key="$(openssl rand -hex 32)"
+          dotnet ef migrations has-pending-model-changes --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+
+      - name: Run backend tests
+        env:
+          COMMERCECORE_TEST_SQLSERVER: "127.0.0.1,1433"
+          COMMERCECORE_TEST_SQL_USER: "sa"
+          COMMERCECORE_TEST_SQL_PASSWORD: ${{ secrets.COMMERCECORE_CI_SQL_PASSWORD }}
+        run: dotnet test CommerceCore.sln --no-build -c Release --verbosity minimal
+
+  frontend:
+    name: Frontend (Node.js 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Run tests
+        run: npm run test:run
+
+      - name: Build production bundle
+        run: npm run build
+
+  migration-tests:
+    name: Migration Helper Tests (PowerShell)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run migration helper tests
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/tests/Apply-DockerMigrations.Tests.ps1
+
+  docker-config:
+    name: Validate Docker Compose Config
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate disposable Compose validation values
+        run: |
+          # Compose only validates interpolation here; no database or API starts.
+          echo "MSSQL_SA_PASSWORD=Ci-$(openssl rand -hex 16)-Aa1!" >> "$GITHUB_ENV"
+          echo "JWT_SIGNING_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "ADMIN_BOOTSTRAP_EMAIL=" >> "$GITHUB_ENV"
+          echo "ADMIN_BOOTSTRAP_PASSWORD=" >> "$GITHUB_ENV"
+
+      - name: Validate docker-compose.yml
+        run: docker compose --profile core config --quiet
+
+  docker-backend:
+    name: Build Backend Docker Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: docker build -t commercecore-backend:ci ./src/CommerceCore.Api
+
+  docker-frontend:
+    name: Build Frontend Docker Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build frontend image
+        run: docker build -t commercecore-frontend:ci ./frontend
+
+  e2e:
+    name: Browser E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # The browser suite signs in repeatedly and reloads pages; raise the
+      # rate limits for this ephemeral CI stack only (same as local E2E).
+      AUTH_RATE_LIMIT_PERMIT: "200"
+      AUTH_RATE_LIMIT_WINDOW_SECONDS: "60"
+      GENERAL_RATE_LIMIT_PERMIT: "5000"
+      GENERAL_RATE_LIMIT_WINDOW_SECONDS: "60"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Generate disposable CI credentials
+        run: |
+          # Ephemeral per-run values for the disposable stack below; never printed.
+          echo "MSSQL_SA_PASSWORD=Ci-$(openssl rand -hex 16)-Aa1!" >> "$GITHUB_ENV"
+          echo "JWT_SIGNING_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "ADMIN_BOOTSTRAP_EMAIL=ci-admin@ci.commercecore.test" >> "$GITHUB_ENV"
+          echo "ADMIN_BOOTSTRAP_PASSWORD=Ci-$(openssl rand -hex 16)-Aa1!" >> "$GITHUB_ENV"
+
+      - name: Write CI-only .env
+        run: |
+          cat > .env <<EOF
+          MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD}
+          JWT_SIGNING_KEY=${JWT_SIGNING_KEY}
+          ADMIN_BOOTSTRAP_EMAIL=${ADMIN_BOOTSTRAP_EMAIL}
+          ADMIN_BOOTSTRAP_PASSWORD=${ADMIN_BOOTSTRAP_PASSWORD}
+          AUTH_RATE_LIMIT_PERMIT=${AUTH_RATE_LIMIT_PERMIT}
+          AUTH_RATE_LIMIT_WINDOW_SECONDS=${AUTH_RATE_LIMIT_WINDOW_SECONDS}
+          GENERAL_RATE_LIMIT_PERMIT=${GENERAL_RATE_LIMIT_PERMIT}
+          GENERAL_RATE_LIMIT_WINDOW_SECONDS=${GENERAL_RATE_LIMIT_WINDOW_SECONDS}
+          EOF
+
+      - name: Start Docker stack
+        run: docker compose --profile core up -d --build
+
+      - name: Wait for stack health
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsSk https://localhost/health/ready >/dev/null \
+              && curl -fsSk https://localhost/ >/dev/null; then
+              echo "Stack is ready (attempt ${attempt})."
+              docker compose --profile core ps
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Stack did not become healthy in time"
+          docker compose --profile core ps
+          exit 1
+
+      - name: Run Playwright E2E suite
+        working-directory: frontend
+        run: npx playwright test
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose --profile core logs --tail=200
+
+      - name: Stop stack
+        if: always()
+        run: docker compose --profile core down
+
+  security:
+    name: Dependency Security Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Audit NuGet dependencies
+        run: |
+          dotnet restore CommerceCore.sln
+          output=$(dotnet list CommerceCore.sln package --vulnerable --include-transitive)
+          echo "$output"
+          if echo "$output" | grep -q "has the following vulnerable packages"; then
+            echo "::error::Vulnerable NuGet packages detected"
+            exit 1
+          fi
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Audit npm dependencies
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+  success-gate:
+    name: All Checks Passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    needs:
+      [
+        backend,
+        frontend,
+        migration-tests,
+        docker-config,
+        docker-backend,
+        docker-frontend,
+        e2e,
+        security,
+      ]
+    if: always()
+    steps:
+      - name: Check all jobs succeeded
+        run: |
+          if [[ "${{ needs.backend.result }}" != "success" ]] ||
+             [[ "${{ needs.frontend.result }}" != "success" ]] ||
+             [[ "${{ needs.migration-tests.result }}" != "success" ]] ||
+             [[ "${{ needs.docker-config.result }}" != "success" ]] ||
+             [[ "${{ needs.docker-backend.result }}" != "success" ]] ||
+             [[ "${{ needs.docker-frontend.result }}" != "success" ]] ||
+             [[ "${{ needs.e2e.result }}" != "success" ]] ||
+             [[ "${{ needs.security.result }}" != "success" ]]; then
+            echo "::error::One or more required jobs failed"
+            exit 1
+          fi
+          echo "All CI checks passed."

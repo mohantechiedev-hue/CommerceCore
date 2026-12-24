@@ -20,7 +20,7 @@ public class Address
 
     public string PostalCode { get; set; } = string.Empty;
 
-    public string Country { get; set; } = "USA";
+    public string Country { get; set; } = "India";
 
     public bool IsDefault { get; set; } = false;
 

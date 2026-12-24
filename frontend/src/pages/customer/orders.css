@@ -1,0 +1,230 @@
+/* ===========================================================================
+   Customer order history and order details
+   =========================================================================== */
+
+.orders-page,
+.order-details-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.orders-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.orders-error-actions {
+  margin-top: var(--space-3);
+}
+
+/* --- History list ------------------------------------------------------- */
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.order-card {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.order-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.order-card__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.order-card__id {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.order-card__meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.order-card__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.order-card__total {
+  font-weight: 700;
+}
+
+/* --- Details layout ----------------------------------------------------- */
+.order-details-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.order-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.order-panel__title {
+  font-size: var(--text-md);
+}
+
+.order-panel__title--spaced {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.order-panel__note {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.order-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.order-item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.order-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.order-item__name {
+  font-size: var(--text-base);
+}
+
+.order-item__meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.order-item__line {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.order-totals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.order-totals__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.order-totals__row dt {
+  color: var(--color-text-soft);
+}
+
+.order-totals__row dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.order-totals__row--total {
+  font-size: var(--text-md);
+}
+
+.order-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.order-meta__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.order-meta__row dt {
+  color: var(--color-text-soft);
+}
+
+.order-meta__row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.order-address {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-style: normal;
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+}
+
+.order-actions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.detail-back {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 900px) {
+  .order-details-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .order-card {
+    flex-direction: column;
+  }
+
+  .order-card__side {
+    align-items: flex-start;
+  }
+}

@@ -28,6 +28,17 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     private readonly string _databaseName = $"CommerceCoreTests_{Guid.NewGuid():N}";
     private readonly int _authPermitLimit;
+    private readonly int _generalPermitLimit;
+
+    // Each factory writes images into its own temp folder so tests never touch
+    // the development uploads folder and can assert on the stored files.
+    private readonly string _productImagesRoot = Path.Combine(
+        Path.GetTempPath(),
+        "commercecore-tests-images",
+        Guid.NewGuid().ToString("N"));
+
+    /// <summary>Folder where this factory stores uploaded product images.</summary>
+    public string ProductImagesRoot => _productImagesRoot;
 
     public ApiFactory()
         : this(authPermitLimit: 1000)
@@ -35,20 +46,59 @@ public class ApiFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>
-    /// Creates a factory with a custom auth rate limit. Used by the rate-limit
-    /// test, which needs a very small window to trigger a 429 quickly.
+    /// Creates a factory with custom rate limits. Used by the rate-limit tests,
+    /// which need very small windows to trigger a 429 quickly. The defaults
+    /// are deliberately high so ordinary test traffic never hits them.
     /// Internal so xUnit still sees a single public constructor for the fixture.
     /// </summary>
-    internal ApiFactory(int authPermitLimit)
+    internal ApiFactory(int authPermitLimit, int generalPermitLimit = 1000)
     {
         _authPermitLimit = authPermitLimit;
+        _generalPermitLimit = generalPermitLimit;
     }
 
-    private string ConnectionString =>
-        $"Server=(localdb)\\MSSQLLocalDB;Database={_databaseName};Trusted_Connection=True;TrustServerCertificate=True";
+    private string ConnectionString
+    {
+        get
+        {
+            // Local development defaults to LocalDB (Windows only). CI (or any
+            // other development machine) can point the suite at a real SQL
+            // Server instance instead. The database name stays unique per
+            // factory, so the isolation guard in CreateHost still applies.
+            var server = Environment.GetEnvironmentVariable("COMMERCECORE_TEST_SQLSERVER");
+
+            if (!string.IsNullOrWhiteSpace(server))
+            {
+                var user = Environment.GetEnvironmentVariable("COMMERCECORE_TEST_SQL_USER") ?? "sa";
+                var password = Environment.GetEnvironmentVariable("COMMERCECORE_TEST_SQL_PASSWORD") ?? string.Empty;
+
+                var builder = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder
+                {
+                    DataSource = server,
+                    InitialCatalog = _databaseName,
+                    UserID = user,
+                    Password = password,
+                    Encrypt = true,
+                    TrustServerCertificate = true,
+                    ConnectTimeout = 30
+                };
+
+                return builder.ConnectionString;
+            }
+
+            return $"Server=(localdb)\\MSSQLLocalDB;Database={_databaseName};Trusted_Connection=True;TrustServerCertificate=True";
+        }
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // UseSetting feeds the deferred host configuration, so the value is
+        // available to the API's startup checks (which run before the host is
+        // built). ConfigureAppConfiguration would run too late for them. This
+        // also keeps the suite independent of user secrets and CI environment.
+        builder.UseSetting("ConnectionStrings:DefaultConnection", ConnectionString);
+        builder.UseSetting("ProductImages:RootPath", _productImagesRoot);
+
         builder.ConfigureServices(services =>
         {
             // Program.cs registers AppDbContext with the development
@@ -91,6 +141,22 @@ public class ApiFactory : WebApplicationFactory<Program>
             {
                 options.AuthPermitLimit = _authPermitLimit;
                 options.AuthWindowSeconds = 60;
+            });
+
+            services.Configure<GeneralRateLimitOptions>(options =>
+            {
+                options.GeneralPermitLimit = _generalPermitLimit;
+                options.GeneralWindowSeconds = 60;
+            });
+
+            // Test-friendly refresh token settings: http TestServer + Lax for cross-origin
+            services.Configure<RefreshTokenOptions>(options =>
+            {
+                options.Secure = false;
+                options.SameSite = "Lax";
+                options.LifetimeDays = 14;
+                options.CookieName = "cc_refresh";
+                options.CookiePath = "/api/v1/auth";
             });
         });
     }
@@ -135,6 +201,18 @@ public class ApiFactory : WebApplicationFactory<Program>
             {
                 // Cleanup is best effort; a cleanup failure must not hide a
                 // test result. Leftover test databases can be deleted manually.
+            }
+
+            try
+            {
+                if (Directory.Exists(_productImagesRoot))
+                {
+                    Directory.Delete(_productImagesRoot, recursive: true);
+                }
+            }
+            catch
+            {
+                // Same rule: temp image cleanup never masks a test result.
             }
         }
 

@@ -33,6 +33,16 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.UpdatedAtUtc)
             .IsRequired();
 
+        // Shipping address snapshot columns. Max lengths mirror the Address
+        // entity, and all columns are nullable so pre-existing orders remain
+        // valid without inventing an address for them.
+        builder.Property(o => o.ShippingAddressLabel).HasMaxLength(50);
+        builder.Property(o => o.ShippingStreet).HasMaxLength(200);
+        builder.Property(o => o.ShippingCity).HasMaxLength(100);
+        builder.Property(o => o.ShippingState).HasMaxLength(100);
+        builder.Property(o => o.ShippingPostalCode).HasMaxLength(20);
+        builder.Property(o => o.ShippingCountry).HasMaxLength(100);
+
         // RowVersion for optimistic concurrency
         builder.Property(o => o.RowVersion)
             .IsRequired()

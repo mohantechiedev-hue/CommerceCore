@@ -1,0 +1,38 @@
+# Generic safety net for a repository-root build context.
+# The actual images use narrower contexts:
+#   backend  -> ./src/CommerceCore.Api (its own .dockerignore)
+#   frontend -> ./frontend            (its own .dockerignore)
+.git/
+.gitignore
+
+# .NET and Node build output
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/coverage/
+**/*.tsbuildinfo
+
+# Local/editor state and logs
+**/.vs/
+**/.vscode/
+**/.idea/
+**/*.user
+**/*.suo
+**/*.log
+
+# Local environment files and secrets
+.env
+.env.*
+!**/.env.example
+**/appsettings.*.local.json
+**/secrets.json
+**/*.pfx
+**/*.p12
+**/*.key
+**/*.pem
+**/*.crt
+
+# Documentation and generated reports do not belong in a build context.
+OPENCODE_*.txt
+*.md

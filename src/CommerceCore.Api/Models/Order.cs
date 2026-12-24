@@ -23,6 +23,21 @@ public class Order
 
     public DateTime UpdatedAtUtc { get; set; }
 
+    // Shipping address snapshot. The address is copied onto the order at
+    // checkout time, so later edits or deletion of the saved address never
+    // rewrite order history. Null for orders placed before this feature.
+    public string? ShippingAddressLabel { get; set; }
+
+    public string? ShippingStreet { get; set; }
+
+    public string? ShippingCity { get; set; }
+
+    public string? ShippingState { get; set; }
+
+    public string? ShippingPostalCode { get; set; }
+
+    public string? ShippingCountry { get; set; }
+
     /// <summary>
     /// Row version for optimistic concurrency control on status updates.
     /// Updated automatically by SQL Server on each modification.

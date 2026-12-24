@@ -10,8 +10,8 @@ namespace CommerceCore.Api.Data;
 /// tracks changes, and saves them in one unit of work.
 /// </para>
 /// <para>
-/// DbSet properties (one per table) are added as each module is implemented.
-/// The first one arrives with the Categories module in Phase 2.
+/// Each DbSet maps one table. Entity configurations in this assembly are
+/// applied automatically rather than registered one by one.
 /// </para>
 /// </summary>
 public class AppDbContext : DbContext
@@ -36,6 +36,8 @@ public class AppDbContext : DbContext
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

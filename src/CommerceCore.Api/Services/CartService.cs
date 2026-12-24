@@ -2,7 +2,6 @@ using CommerceCore.Api.Data;
 using CommerceCore.Api.Dtos.Cart;
 using CommerceCore.Api.Exceptions;
 using CommerceCore.Api.Models;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace CommerceCore.Api.Services;
@@ -157,7 +156,7 @@ public class CartService : ICartService
                 {
                     await _db.SaveChangesAsync(cancellationToken);
                 }
-                catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+                catch (DbUpdateException ex) when (SqlServerErrorHelper.IsUniqueConstraintViolation(ex))
                 {
                     // Race condition: another request added the same product concurrently.
                     // The unique index on (CartId, ProductId) was violated.
@@ -299,7 +298,7 @@ public class CartService : ICartService
                 await _db.SaveChangesAsync(cancellationToken);
                 return cart;
             }
-            catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex, "IX_Carts_CustomerId"))
+            catch (DbUpdateException ex) when (SqlServerErrorHelper.IsUniqueConstraintViolation(ex, "IX_Carts_CustomerId"))
             {
                 // Another request created the cart concurrently.
                 // Detach and retry to find the existing cart.
@@ -315,34 +314,6 @@ public class CartService : ICartService
     /// Checks if a DbUpdateException was caused by a unique constraint violation.
     /// For SQL Server, error number 2601 (unique index) or 2627 (unique constraint/PK).
     /// </summary>
-    private static bool IsUniqueConstraintViolation(DbUpdateException ex)
-    {
-        if (ex.InnerException is SqlException sqlEx)
-        {
-            // 2601 = Cannot insert duplicate key row in object with unique index
-            // 2627 = Violation of UNIQUE KEY / PRIMARY KEY constraint
-            return sqlEx.Number == 2601 || sqlEx.Number == 2627;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// Checks if a DbUpdateException was caused by a specific unique constraint violation.
-    /// </summary>
-    private static bool IsUniqueConstraintViolation(DbUpdateException ex, string indexName)
-    {
-        if (ex.InnerException is SqlException sqlEx)
-        {
-            // Check for unique constraint violations and verify the constraint name if possible
-            if (sqlEx.Number == 2601 || sqlEx.Number == 2627)
-            {
-                // The error message contains the constraint/index name
-                return sqlEx.Message.Contains(indexName, StringComparison.OrdinalIgnoreCase);
-            }
-        }
-        return false;
-    }
-
     private static CartItemResponse BuildItemResponse(CartItem item)
     {
         var currentPrice = item.Product?.Price ?? 0m;

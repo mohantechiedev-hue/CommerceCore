@@ -62,7 +62,7 @@ public class AuthService : IAuthService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
         {
             // Two simultaneous registrations can both pass the check above.
             // The filtered unique index rejects the second insert; report it
@@ -109,6 +109,16 @@ public class AuthService : IAuthService
         return BuildAuthResponse(customer);
     }
 
+    public Task<Customer?> GetActiveCustomerByEmailAsync(
+        string email,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = NormalizeEmail(email);
+        return _db.Customers.FirstOrDefaultAsync(
+            c => c.IsActive && c.Email == normalized,
+            cancellationToken);
+    }
+
     public async Task<ChangePasswordResult> ChangePasswordAsync(
         int customerId,
         ChangePasswordRequest request,
@@ -146,10 +156,13 @@ public class AuthService : IAuthService
     public async Task<bool> SetPasswordAsync(
         int customerId,
         SetPasswordRequest request,
+        string requiredRole,
         CancellationToken cancellationToken = default)
     {
         var customer = await _db.Customers
-            .FirstOrDefaultAsync(c => c.Id == customerId && c.IsActive, cancellationToken);
+            .FirstOrDefaultAsync(
+                c => c.Id == customerId && c.IsActive && c.Role == requiredRole,
+                cancellationToken);
 
         if (customer is null)
         {

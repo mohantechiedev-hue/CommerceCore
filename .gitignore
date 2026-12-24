@@ -25,6 +25,7 @@ build/
 .env
 .env.*
 !.env.example
+!.env.production.example
 *.env
 appsettings.Development.local.json
 appsettings.*.local.json
@@ -56,6 +57,9 @@ secrets.json
 
 # ---------- Test and coverage output ----------
 TestResults/
+frontend/playwright-report/
+frontend/test-results/
+frontend/playwright-*.log
 *.trx
 *.coverage
 coverage/
@@ -69,6 +73,26 @@ logs/
 *.ldf
 *.ndf
 
+# ---------- Database backups (contain sensitive data, never commit) ----------
+*.bak
+*.bacpac
+backups/
+
+# ---------- Private archives ----------
+*.zip
+*.7z
+*.tar
+*.tar.gz
+
+# ---------- Uploaded product images (runtime data, never commit) ----------
+src/CommerceCore.Api/uploads/
+
+# ---------- Local IDE/workspace state ----------
+.vs/
+
+# ---------- Generated build transcripts ----------
+src/CommerceCore.Api/build_output.txt
+
 # ---------- OS-generated files ----------
 .DS_Store
 Thumbs.db
@@ -79,6 +103,20 @@ desktop.ini
 *.temp
 *.swp
 *~
+
+# ---------- Local manual API probe artifacts ----------
+# The files below were created by hand while testing the API. Several contain
+# real access/refresh tokens or cookies, so they must never be committed.
+/*_token.txt
+/*_cookies.txt
+/cookies.txt
+/login*.json
+/register*.json
+/admin_login*.json
+/add_cart*.json
+/add_address.json
+/create_order.json
+/update_order_status*.json
 
 # ---------- NuGet ----------
 *.nupkg

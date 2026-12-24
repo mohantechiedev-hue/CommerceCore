@@ -1,0 +1,176 @@
+# ---------------------------------------------------------------------------
+# CommerceCore - Phase 6.1 local Docker stack
+#
+#   Browser -> Caddy (HTTPS) -> /api/*  -> backend:5195
+#                            -> /*      -> frontend:80 (nginx, static SPA)
+#   backend -> sqlserver:1433 (SQL Server 2022 container)
+#
+# Start with:
+#   docker compose --profile core up -d
+#
+# All services belong to the "core" profile so unrelated profiles can be added
+# later (for example an optional monitoring profile) without starting them here.
+#
+# Secrets are read from the repository-root .env file (git-ignored). Copy
+# .env.example to .env and replace the values before starting.
+# ---------------------------------------------------------------------------
+
+name: commercecore
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: commercecore-sqlserver
+    profiles: ["core"]
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD must be set - copy .env.example to .env}"
+      # SQL Server on Linux otherwise assumes it may use ~80% of host RAM.
+      # 2 GB keeps this stack usable on a 10 GB development machine.
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    ports:
+      # Exposed on the host loopback only so EF Core migrations can be applied
+      # from the developer machine without exposing SQL Server to the network.
+      - "127.0.0.1:${SQLSERVER_HOST_PORT:-1433}:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      # sqlcmd ships in mssql-tools18 on the 2022 image; fall back to
+      # mssql-tools for older image variants.
+      # 127.0.0.1 is used explicitly (with the tcp: prefix) because "localhost"
+      # resolves to IPv6 ::1 first in this image, which times out.
+      test:
+        - "CMD-SHELL"
+        - "/opt/mssql-tools18/bin/sqlcmd -S tcp:127.0.0.1,1433 -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null || /opt/mssql-tools/bin/sqlcmd -S tcp:127.0.0.1,1433 -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 40s
+    restart: unless-stopped
+    networks:
+      - commercecore
+
+  backend:
+    build:
+      context: ./src/CommerceCore.Api
+      dockerfile: Dockerfile
+    container_name: commercecore-backend
+    profiles: ["core"]
+    environment:
+      # Selects appsettings.Docker.json in addition to appsettings.json.
+      ASPNETCORE_ENVIRONMENT: "Docker"
+      ASPNETCORE_URLS: "http://+:5195"
+      # Caddy's fixed address on the private network (see "networks" below).
+      # The API trusts forwarded headers only from this address, so a client
+      # talking to the backend directly cannot spoof its IP or scheme.
+      ForwardedHeaders__KnownProxies__0: "172.28.0.10"
+      # Secrets and environment-specific values come from .env. They are
+      # never baked into the image.
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=CommerceCore;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True;"
+      Jwt__Issuer: "CommerceCore"
+      Jwt__Audience: "CommerceCoreClients"
+      Jwt__Key: "${JWT_SIGNING_KEY:?JWT_SIGNING_KEY must be set - copy .env.example to .env}"
+      # Optional one-time admin bootstrap. Set BOTH values in .env to create the
+      # first admin, or leave BOTH empty to skip bootstrap.
+      AdminBootstrap__Email: "${ADMIN_BOOTSTRAP_EMAIL:-}"
+      AdminBootstrap__Password: "${ADMIN_BOOTSTRAP_PASSWORD:-}"
+      # Request-rate limits stay configuration, not code. The safe defaults
+      # from appsettings.json (5 auth requests and 100 API requests per 60 s)
+      # apply unless a local, git-ignored .env raises them for automated
+      # browser test runs, where every full page load intentionally performs
+      # one session refresh and each page issues several API calls.
+      RateLimiting__AuthPermitLimit: "${AUTH_RATE_LIMIT_PERMIT:-5}"
+      RateLimiting__AuthWindowSeconds: "${AUTH_RATE_LIMIT_WINDOW_SECONDS:-60}"
+      RateLimiting__GeneralPermitLimit: "${GENERAL_RATE_LIMIT_PERMIT:-100}"
+      RateLimiting__GeneralWindowSeconds: "${GENERAL_RATE_LIMIT_WINDOW_SECONDS:-60}"
+      # Uploaded product images are stored on the named volume below, not in
+      # the container filesystem, so they survive rebuilds and restarts.
+      ProductImages__RootPath: "/app/uploads"
+      # Data Protection keys live on their own named volume too
+      # (appsettings.Docker.json sets the matching /app/keys path).
+      DataProtection__KeysPath: "/app/keys"
+    ports:
+      # Optional direct access for debugging. Bound to the host loopback only,
+      # so the API is not reachable from other machines. The browser should use
+      # Caddy: direct requests are never treated as coming from a trusted proxy.
+      - "127.0.0.1:${BACKEND_HOST_PORT:-5195}:5195"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    healthcheck:
+      # Liveness endpoint, independent of the database.
+      test: ["CMD", "curl", "-fsS", "http://localhost:5195/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    volumes:
+      # Product images persist across container recreation and image rebuilds.
+      - product-images:/app/uploads
+      # Data Protection keys persist too, so protected payloads stay valid.
+      - data-protection-keys:/app/keys
+    networks:
+      - commercecore
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: commercecore-frontend
+    profiles: ["core"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - commercecore
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: commercecore-caddy
+    profiles: ["core"]
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      commercecore:
+        # Fixed address: the API trusts forwarded headers from this IP only.
+        ipv4_address: 172.28.0.10
+
+volumes:
+  mssql-data:
+  caddy-data:
+  caddy-config:
+  product-images:
+  data-protection-keys:
+
+networks:
+  commercecore:
+    driver: bridge
+    ipam:
+      config:
+        # Fixed subnet so Caddy can keep the stable address above. If this
+        # range conflicts with another Docker network on the machine, change
+        # the subnet and the address in the backend environment together.
+        - subnet: 172.28.0.0/24

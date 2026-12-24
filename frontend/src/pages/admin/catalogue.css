@@ -1,0 +1,207 @@
+/* ===========================================================================
+   Admin catalogue management (products and categories)
+
+   The layout mirrors customers.css on purpose so both admin areas feel like
+   one product. Class names stay catalogue-specific to avoid one screen
+   inheriting styles meant for another.
+   =========================================================================== */
+
+.admin-catalogue-page,
+.admin-catalogue-form-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* --- Toolbar -------------------------------------------------------------- */
+.catalogue-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.catalogue-toolbar__search {
+  flex: 2 1 260px;
+  max-width: 420px;
+}
+
+.catalogue-toolbar__filter {
+  flex: 0 1 220px;
+}
+
+.catalogue-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.catalogue-error-actions {
+  margin-top: var(--space-3);
+}
+
+/* --- Product / category list ---------------------------------------------- */
+.catalogue-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.catalogue-card {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.catalogue-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.catalogue-card__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.catalogue-card__name {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.catalogue-card__meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.catalogue-card__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* --- Create / edit form --------------------------------------------------- */
+.catalogue-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.catalogue-form__title {
+  font-size: var(--text-md);
+}
+
+.catalogue-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.catalogue-form__row--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.catalogue-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.catalogue-back {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+/* --- Product image picker ------------------------------------------------- */
+.catalogue-image {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.catalogue-image__preview {
+  display: grid;
+  place-items: center;
+  width: 12rem;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--color-surface-muted), var(--color-surface));
+}
+
+.catalogue-image__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.catalogue-image__placeholder {
+  padding: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.catalogue-image__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.catalogue-image__input {
+  max-width: 100%;
+  font-size: var(--text-sm);
+}
+
+/* --- Responsive ----------------------------------------------------------- */
+@media (max-width: 900px) {
+  .catalogue-form__row,
+  .catalogue-form__row--three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .catalogue-card {
+    flex-direction: column;
+  }
+
+  .catalogue-card__side {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .catalogue-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* In column direction flex-basis sets a height, so reset it to size to content. */
+  .catalogue-toolbar__search,
+  .catalogue-toolbar__filter {
+    flex: 0 0 auto;
+    max-width: none;
+  }
+
+  .catalogue-form__row,
+  .catalogue-form__row--three {
+    grid-template-columns: 1fr;
+  }
+}

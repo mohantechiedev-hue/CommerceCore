@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Text;
 using CommerceCore.Api.Models;
 using CommerceCore.Api.Security;
 using Microsoft.Extensions.Options;
@@ -44,7 +43,9 @@ public class JwtTokenService : IJwtTokenService
             new("role", customer.Role)
         };
 
-        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));
+        // The shared helper also derives the stable "kid" header, matching the
+        // validation key registered in Program.cs.
+        var signingKey = JwtSigningKey.Create(_options.Key);
         var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
 
         var token = new JwtSecurityToken(

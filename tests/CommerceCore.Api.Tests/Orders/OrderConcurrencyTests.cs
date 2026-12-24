@@ -51,21 +51,27 @@ public class OrderConcurrencyTests : IClassFixture<ApiFactory>
     }
 
     private async Task<(HttpClient client, OrderResponse? order)> TryCreateOrderAsync(
-        HttpClient client, int productId, int quantity = 1)
+        HttpClient client, int productId, int quantity = 1, bool ensureCart = true)
     {
-        // Add to cart only when it is not already prepared by the test.
-        var cart = await client.GetFromJsonAsync<CartResponse>("/api/v1/cart/me");
-        if (cart?.Items.All(item => item.ProductId != productId) != false)
+        // Add to cart only when it is not already prepared by the test. The
+        // same-cart race test passes ensureCart: false: if the losing request
+        // re-added items after the winner cleared the cart, it would create a
+        // second order and the test would no longer be testing one shared cart.
+        if (ensureCart)
         {
-            var addResponse = await client.PostAsJsonAsync("/api/v1/cart/me/items", new AddCartItemRequest
+            var cart = await client.GetFromJsonAsync<CartResponse>("/api/v1/cart/me");
+            if (cart?.Items.All(item => item.ProductId != productId) != false)
             {
-                ProductId = productId,
-                Quantity = quantity
-            });
+                var addResponse = await client.PostAsJsonAsync("/api/v1/cart/me/items", new AddCartItemRequest
+                {
+                    ProductId = productId,
+                    Quantity = quantity
+                });
 
-            if (!addResponse.IsSuccessStatusCode)
-            {
-                return (client, null);
+                if (!addResponse.IsSuccessStatusCode)
+                {
+                    return (client, null);
+                }
             }
         }
 
@@ -103,8 +109,8 @@ public class OrderConcurrencyTests : IClassFixture<ApiFactory>
         var client2 = _factory.CreateClientWithToken(token);
 
         // Act - Both clients concurrently try to checkout the SAME cart
-        var task1 = TryCreateOrderAsync(client1, productId, 2);
-        var task2 = TryCreateOrderAsync(client2, productId, 2);
+        var task1 = TryCreateOrderAsync(client1, productId, 2, ensureCart: false);
+        var task2 = TryCreateOrderAsync(client2, productId, 2, ensureCart: false);
 
         var (_, order1) = await task1;
         var (_, order2) = await task2;

@@ -24,11 +24,14 @@ You are a mentor first and a code generator second. The goal is that the person 
 
 | Layer | Technology |
 | --- | --- |
-| Language | C# |
-| Runtime / Framework | .NET 10 |
-| Web API | ASP.NET Core Web API |
+| Backend language | C# |
+| Backend runtime / framework | .NET 10 / ASP.NET Core Web API |
 | Data access | Entity Framework Core |
-| Database | SQL Server |
+| Database | SQL Server (LocalDB or SQL Server container; Azure SQL helper scripts included) |
+| Frontend | React + TypeScript + Vite single-page app |
+| Tests | xUnit backend tests; Vitest and Playwright frontend tests |
+| Local / deployment infrastructure | Docker Compose and Caddy |
+| CI | GitHub Actions |
 | Version control | Git + GitHub |
 
 Do not introduce other frameworks, libraries, or databases unless the user explicitly asks for them.
@@ -84,7 +87,7 @@ Follow these by default, without being asked:
 - **Use parameterised queries** (EF Core LINQ does this). Never concatenate SQL strings.
 - **Do not leak internals** in error responses. Return safe, generic error messages.
 - **Apply least privilege** — the database user and application permissions should be no wider than necessary.
-- **Hash passwords** if authentication is ever added (never store plaintext).
+- **Hash passwords** (never store plaintext).
 - **Keep dependencies minimal** — fewer packages means a smaller attack surface.
 
 ---
@@ -115,6 +118,17 @@ Non-negotiable rules:
 
 ## 8. Current Project State
 
-- This is a **new, empty project**. Only planning and instruction documents exist.
-- No backend, database, or Git repository has been created yet.
-- Do not create the backend until the user explicitly asks.
+- The repository is already initialised on branch `main` and tracks the
+  `origin` remote. Follow `GIT_WORKFLOW.md` for staging, commit and push rules.
+- The backend is an ASP.NET Core Web API on .NET 10 using Entity Framework Core
+  migrations and SQL Server, with xUnit integration tests.
+- The frontend is a React + TypeScript + Vite single-page app with Vitest unit
+  tests and Playwright browser end-to-end tests.
+- The project includes local and production-oriented Docker Compose files,
+  Caddy configurations, operational scripts and Azure SQL helper scripts.
+- Deployment automation is readiness and documentation only. No workflow
+  performs an actual production deployment; follow the runbooks before deploying.
+- Product images are stored on a local volume. External object storage
+  (Backblaze B2) integration is not complete and must not be described as done.
+- `README.md` records the latest verified test and infrastructure results. Rerun
+  the relevant builds and tests before claiming new results.

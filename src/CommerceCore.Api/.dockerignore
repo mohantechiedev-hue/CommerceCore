@@ -1,0 +1,32 @@
+# Build output and IDE state must never enter the image.
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+
+# Local/editor files
+*.user
+*.suo
+*.userosscache
+*.http
+build_output.txt
+*.log
+
+# Local environment overrides and secrets
+appsettings.Development.json
+appsettings.*.local.json
+secrets.json
+.env
+.env.*
+
+# Uploaded product images (runtime data; the named volume is the real store)
+uploads/
+
+# Docker metadata (the Dockerfile is still read by the builder)
+Dockerfile
+.dockerignore
+
+# Git
+.git/
+.gitignore

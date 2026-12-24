@@ -1,0 +1,113 @@
+/* ===========================================================================
+   Shared form control styles
+   ---------------------------------------------------------------------------
+   Input, Select and Textarea all render the same `.form-control` class, so the
+   look is defined once here instead of three times.
+   =========================================================================== */
+
+.form-control {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition);
+}
+
+.form-control::placeholder {
+  color: var(--color-text-muted);
+}
+
+.form-control:hover:not(:disabled):not(:focus) {
+  border-color: #b6bfcd;
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.form-control:disabled {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.form-control[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.form-control[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.28);
+}
+
+/* --- Password input with show/hide toggle --------------------------------- */
+.password-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input__control {
+  padding-right: calc(var(--space-3) + 2.5rem);
+}
+
+.password-input__toggle {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    background-color var(--transition),
+    color var(--transition),
+    box-shadow var(--transition);
+}
+
+.password-input__toggle:hover:not(:disabled) {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.password-input__toggle:focus-visible {
+  outline: none;
+  color: var(--color-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.password-input__toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+textarea.form-control {
+  min-height: 96px;
+  resize: vertical;
+}
+
+select.form-control {
+  padding-right: var(--space-6);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23667085' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  appearance: none;
+  cursor: pointer;
+}

@@ -17,6 +17,16 @@ public class CustomerResponse
 
     public string? Phone { get; set; }
 
+    /// <summary>
+    /// Authorization role: "Customer" or "Admin".
+    /// <para>
+    /// Read-only and informational. The admin UI uses it to keep the
+    /// deactivate action off admin accounts; the backend still enforces the
+    /// rule and remains authoritative.
+    /// </para>
+    /// </summary>
+    public string Role { get; set; } = string.Empty;
+
     public bool IsActive { get; set; }
 
     public DateTime CreatedAtUtc { get; set; }

@@ -1,0 +1,1158 @@
+{
+  "manifestVersion": "1.0",
+  "retrievedAt": "2026-12-18",
+  "currency": "INR",
+  "note": "All prices are verified from the cited Indian retailer sources on the retrieval date. Demo stock quantities are seeded catalogue data, not live warehouse inventory. Images: where manufacturer/authorized distributor reuse terms permit, images are downloaded locally; otherwise neutral placeholders are used. Source URLs recorded for verification.",
+  "categories": [
+    {
+      "name": "Drones & UAVs",
+      "description": "Ready-to-fly camera drones, FPV aircraft and professional UAV platforms.",
+      "products": [
+        {
+          "name": "DJI Mini 4 Pro (Fly More Combo)",
+          "sku": "DJI-M4P-FMC",
+          "price": 117499,
+          "stockQuantity": 12,
+          "brand": "DJI",
+          "model": "Mini 4 Pro",
+          "subcategory": "Camera Drones",
+          "summary": "Sub-249 g foldable camera drone with 4K/60fps video, 34 min max flight time, omnidirectional obstacle sensing and O4 20 km transmission.",
+          "specs": [
+            { "label": "Weight", "value": "249 g" },
+            { "label": "Camera", "value": "1/1.3\" CMOS, 48 MP" },
+            { "label": "Video", "value": "4K/60fps, 2.7K/60fps, FHD/60fps" },
+            { "label": "Max flight time", "value": "34 minutes" },
+            { "label": "Transmission", "value": "O4, 20 km (FCC) / 10 km (CE)" },
+            { "label": "Obstacle sensing", "value": "Omnidirectional binocular vision" },
+            { "label": "Storage", "value": "Internal 2 GB + microSD" }
+          ],
+          "sourceUrl": "https://nvdronestore.com/dji-mini-4-pro",
+          "imageLicensing": "Manufacturer press kit; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "DJI Neo Fly More Combo",
+          "sku": "DJI-NEO-FMC",
+          "price": 30499,
+          "stockQuantity": 25,
+          "brand": "DJI",
+          "model": "Neo",
+          "subcategory": "Camera Drones",
+          "summary": "Ultra-light 135 g palm-launch drone with 4K/30fps stabilized video, 18 min flight time, AI subject tracking and full propeller guards.",
+          "specs": [
+            { "label": "Weight", "value": "135 g" },
+            { "label": "Camera", "value": "1/2\" CMOS, 12 MP" },
+            { "label": "Video", "value": "4K/30fps, 1080p/60fps" },
+            { "label": "Max flight time", "value": "18 minutes" },
+            { "label": "Transmission", "value": "O4, 10 km (FCC) / 6 km (CE)" },
+            { "label": "Propeller guards", "value": "Full-coverage integrated" },
+            { "label": "Control", "value": "App, voice, RC-N3, Motion 3, FPV RC 3" }
+          ],
+          "sourceUrl": "https://nvdronestore.com/dji-neo",
+          "imageLicensing": "Manufacturer press kit; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "DJI Mini 4K (Fly More Combo)",
+          "sku": "DJI-M4K-FMC",
+          "price": 62499,
+          "stockQuantity": 18,
+          "brand": "DJI",
+          "model": "Mini 4K",
+          "subcategory": "Camera Drones",
+          "summary": "Sub-249 g entry camera drone with 4K/30fps video, 31 min flight time, 10 km HD video transmission and intelligent QuickShots.",
+          "specs": [
+            { "label": "Weight", "value": "< 249 g" },
+            { "label": "Camera", "value": "1/2.3\" CMOS, 12 MP" },
+            { "label": "Video", "value": "4K/30fps, 2.7K/30fps, 1080p/60fps" },
+            { "label": "Max flight time", "value": "31 minutes" },
+            { "label": "Transmission", "value": "O2, 10 km (FCC) / 6 km (CE)" },
+            { "label": "Gimbal", "value": "3-axis mechanical" },
+            { "label": "QuickShots", "value": "Dronie, Circle, Helix, Rocket, Boomerang" }
+          ],
+          "sourceUrl": "https://nvdronestore.com/dji-mini-4k",
+          "imageLicensing": "Manufacturer press kit; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "DJI Avata 2 (3-Battery Fly More Combo)",
+          "sku": "DJI-AV2-FMC",
+          "price": 121999,
+          "stockQuantity": 8,
+          "brand": "DJI",
+          "model": "Avata 2",
+          "subcategory": "FPV Drones",
+          "summary": "Compact FPV drone with 1/1.3\" 12 MP sensor, 4K up to 100fps, 23 min flight time, O4 13 km transmission and integrated propeller guard.",
+          "specs": [
+            { "label": "Weight", "value": "377 g (with battery)" },
+            { "label": "Camera", "value": "1/1.3\" CMOS, 12 MP, 155° FOV" },
+            { "label": "Video", "value": "4K/100fps, 2.7K/100fps, 1080p/100fps" },
+            { "label": "Max flight time", "value": "23 minutes" },
+            { "label": "Transmission", "value": "O4, 13 km (FCC) / 10 km (CE)" },
+            { "label": "Goggles support", "value": "Goggles 3, Goggles N3, FPV RC 3" },
+            { "label": "Propeller guard", "value": "Integrated fixed" }
+          ],
+          "sourceUrl": "https://airpixstore.com/dji-avata-2-fpv-drone-combo",
+          "imageLicensing": "Manufacturer press kit; redistribution not confirmed — using placeholder"
+        }
+      ]
+    },
+    {
+      "name": "Frames & Mechanical Parts",
+      "description": "FPV frames, replacement arms, landing gear and mounting accessories.",
+      "products": [
+        {
+          "name": "Holybro X500 V2 Frame Kit",
+          "sku": "HB-X500V2-KIT",
+          "price": 18599,
+          "stockQuantity": 15,
+          "brand": "Holybro",
+          "model": "X500 V2",
+          "subcategory": "FPV Frames",
+          "summary": "500 mm wheelbase quadcopter frame kit with 16x16 mm flight controller mount, 787 g weight and 215 mm landing gear clearance for Pixhawk/PX4 builds.",
+          "specs": [
+            { "label": "Wheelbase", "value": "500 mm" },
+            { "label": "FC mount", "value": "16x16 mm / 30.5x30.5 mm" },
+            { "label": "Weight", "value": "787 g (frame only)" },
+            { "label": "Landing gear", "value": "215 mm height" },
+            { "label": "Arm thickness", "value": "5 mm carbon fiber" },
+            { "label": "Motor mount", "value": "M3 x 16 mm pattern" },
+            { "label": "Material", "value": "T700 carbon fiber + aluminum" }
+          ],
+          "sourceUrl": "https://robu.in/product/holybro-x500-v2-frame-kit",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "TBS Source One V5 7\" Frame",
+          "sku": "TBS-SO-V5-7",
+          "price": 4289,
+          "stockQuantity": 30,
+          "brand": "Team BlackSheep",
+          "model": "Source One V5",
+          "subcategory": "FPV Frames",
+          "summary": "Open-source 7-inch long-range frame with 6 mm replaceable arms, 30.5/20 mm stack support, 143.5 g weight and optimized camera cage.",
+          "specs": [
+            { "label": "Wheelbase", "value": "285 mm (7\")" },
+            { "label": "Arm thickness", "value": "6 mm replaceable" },
+            { "label": "Stack", "value": "30.5x30.5 mm & 20x20 mm" },
+            { "label": "Weight", "value": "143.5 g (frame only)" },
+            { "label": "Camera mount", "value": "Micro / Nano / DJI O3" },
+            { "label": "Battery mount", "value": "Top / bottom 3D printed" },
+            { "label": "Material", "value": "T700 carbon fiber" }
+          ],
+          "sourceUrl": "https://robu.in/product/tbs-source-one-v5-7inch-dc-drone-frame",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "SpeedyBee Bee35 3.5\" Frame Kit",
+          "sku": "SB-BEE35-KIT",
+          "price": 5899,
+          "stockQuantity": 22,
+          "brand": "SpeedyBee",
+          "model": "Bee35",
+          "subcategory": "FPV Frames",
+          "summary": "Lightweight 3.5-inch freestyle frame with 153 mm wheelbase, 138 g weight, 20/25.5/30.5 mm stack compatibility and quick-swap arms.",
+          "specs": [
+            { "label": "Wheelbase", "value": "153 mm (3.5\")" },
+            { "label": "Arm thickness", "value": "5 mm quick-swap" },
+            { "label": "Stack", "value": "20x20 / 25.5x25.5 / 30.5x30.5 mm" },
+            { "label": "Weight", "value": "138 g (frame only)" },
+            { "label": "Camera mount", "value": "Micro / Nano / DJI O3 / Avatar" },
+            { "label": "Motor mount", "value": "M3 x 16 mm" },
+            { "label": "Material", "value": "T700 carbon fiber + 7075 aluminum" }
+          ],
+          "sourceUrl": "https://robu.in/product/speedybee-bee35-3-5inch-frame-kit",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "GEPRC MK5 Standard Frame",
+          "sku": "GEPRC-MK5-STD",
+          "price": 5729,
+          "stockQuantity": 18,
+          "brand": "GEPRC",
+          "model": "MK5 Standard",
+          "subcategory": "FPV Frames",
+          "summary": "5-inch squashed-X freestyle frame with CNC aluminum side plates, 5 mm arms, 20x20/30.5x30.5 mm stack and integrated camera protection.",
+          "specs": [
+            { "label": "Wheelbase", "value": "220 mm (5\")" },
+            { "label": "Configuration", "value": "Squashed-X" },
+            { "label": "Arm thickness", "value": "5 mm" },
+            { "label": "Side plates", "value": "CNC 7075 aluminum" },
+            { "label": "Stack", "value": "20x20 / 30.5x30.5 mm" },
+            { "label": "Camera mount", "value": "Micro / Nano / DJI O3" },
+            { "label": "Weight", "value": "~165 g (frame only)" }
+          ],
+          "sourceUrl": "https://robu.in/product/geprc-mk5-standard-frame",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        }
+      ]
+    },
+    {
+      "name": "Motors & ESCs",
+      "description": "Brushless motors, electronic speed controllers and motor accessories.",
+      "products": [
+        {
+          "name": "EMAX ECO II 2306 2400KV Motor",
+          "sku": "EMAX-ECO2-2306-2400",
+          "price": 1529,
+          "stockQuantity": 50,
+          "brand": "EMAX",
+          "model": "ECO II 2306",
+          "subcategory": "FPV Motors",
+          "summary": "Budget-friendly 2306 stator brushless motor with N52SH magnets, 12N14P design, 4-6S support and 35 g weight for 5-inch builds.",
+          "specs": [
+            { "label": "Stator size", "value": "2306" },
+            { "label": "KV", "value": "2400" },
+            { "label": "Configuration", "value": "12N14P" },
+            { "label": "Magnets", "value": "N52SH" },
+            { "label": "Max current", "value": "35 A (10 s)" },
+            { "label": "Voltage", "value": "4-6S LiPo" },
+            { "label": "Weight", "value": "35 g (with wires)" },
+            { "label": "Shaft", "value": "5 mm steel" },
+            { "label": "Mount", "value": "M3 x 16 mm" }
+          ],
+          "sourceUrl": "https://robu.in/product/emax-ecoii-2306-2400kv-brushless-motor",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "T-Motor F60 Pro V 2207.5 2020KV",
+          "sku": "TM-F60PV-2207-2020",
+          "price": 3609,
+          "stockQuantity": 25,
+          "brand": "T-Motor",
+          "model": "F60 Pro V",
+          "subcategory": "FPV Motors",
+          "summary": "Premium 2207.5 stator racing motor with 5 mm titanium shaft, 7075 aluminum bell, N52H magnets and 0.15 mm air gap for 4-6S.",
+          "specs": [
+            { "label": "Stator size", "value": "2207.5" },
+            { "label": "KV", "value": "2020" },
+            { "label": "Configuration", "value": "12N14P" },
+            { "label": "Magnets", "value": "N52H" },
+            { "label": "Shaft", "value": "5 mm titanium" },
+            { "label": "Bell", "value": "7075 aluminum" },
+            { "label": "Max current", "value": "45 A (10 s)" },
+            { "label": "Voltage", "value": "4-6S LiPo" },
+            { "label": "Weight", "value": "33.5 g (with wires)" }
+          ],
+          "sourceUrl": "https://robu.in/product/t-motor-f60prov-2207-5-fpv-racing-drone-motor-4-6s-2020-kv/",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "iFlight XING2 2207 2755KV Unibell",
+          "sku": "IFL-X2-2207-2755",
+          "price": 2999,
+          "stockQuantity": 30,
+          "brand": "iFlight",
+          "model": "XING2 2207",
+          "subcategory": "FPV Motors",
+          "summary": "Second-gen 2207 unibell motor with 5 mm titanium shaft, 7075 bell, N52H magnets, 0.15 mm gap and NSK bearings for 4-6S freestyle.",
+          "specs": [
+            { "label": "Stator size", "value": "2207" },
+            { "label": "KV", "value": "2755" },
+            { "label": "Configuration", "value": "12N14P" },
+            { "label": "Magnets", "value": "N52H" },
+            { "label": "Shaft", "value": "5 mm titanium" },
+            { "label": "Bell", "value": "7075 aluminum unibell" },
+            { "label": "Max current", "value": "48 A (10 s)" },
+            { "label": "Voltage", "value": "4-6S LiPo" },
+            { "label": "Weight", "value": "32.8 g (with wires)" }
+          ],
+          "sourceUrl": "https://robu.in/product/xing2-2207-fpv-motor-unibell-2755kv",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "SpeedyBee BLS 50A 30x30 4-in-1 ESC",
+          "sku": "SB-BLS50-4IN1",
+          "price": 4130,
+          "stockQuantity": 20,
+          "brand": "SpeedyBee",
+          "model": "BLS 50A",
+          "subcategory": "4-in-1 ESCs",
+          "summary": "BLHeli_S 50 A 4-in-1 ESC on 30.5x30.5 mm mount, 3-6S, 16-128 kHz PWM, current sensor and 30x30 mm mounting holes.",
+          "specs": [
+            { "label": "Continuous current", "value": "50 A x 4" },
+            { "label": "Firmware", "value": "BLHeli_S" },
+            { "label": "Voltage", "value": "3-6S LiPo" },
+            { "label": "PWM frequency", "value": "16-128 kHz" },
+            { "label": "Mount", "value": "30.5x30.5 mm (M3)" },
+            { "label": "Current sensor", "value": "Yes" },
+            { "label": "Weight", "value": "18.5 g" },
+            { "label": "Dimensions", "value": "37.5x37.5x8.5 mm" }
+          ],
+          "sourceUrl": "https://robu.in/product/speedybee-bls-50a-30x30-4-in-1-esc",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        }
+      ]
+    },
+    {
+      "name": "Flight Controllers & Navigation",
+      "description": "Flight controllers, GPS modules, flight stacks and telemetry.",
+      "products": [
+        {
+          "name": "Holybro Pixhawk 6C (Plastic Case)",
+          "sku": "HB-PX6C-PL",
+          "price": 33789,
+          "stockQuantity": 8,
+          "brand": "Holybro",
+          "model": "Pixhawk 6C",
+          "subcategory": "Flight Controllers",
+          "summary": "STM32H743 480 MHz flight controller with dual IMU redundancy, 84.8x44x12.4 mm plastic case, 34.6 g, 14 PWM outputs and ArduPilot/PX4 support.",
+          "specs": [
+            { "label": "MCU", "value": "STM32H743VI 480 MHz" },
+            { "label": "IMU", "value": "ICM-42688-P x2 + ICM-20602 (redundant)" },
+            { "label": "Barometer", "value": "BMP388" },
+            { "label": "Case", "value": "Plastic, 84.8x44x12.4 mm" },
+            { "label": "Weight", "value": "34.6 g" },
+            { "label": "PWM outputs", "value": "14" },
+            { "label": "UARTs", "value": "6 (3 with flow control)" },
+            { "label": "I2C", "value": "2" },
+            { "label": "CAN", "value": "2" },
+            { "label": "Firmware", "value": "ArduPilot / PX4" }
+          ],
+          "sourceUrl": "https://robu.in/product/pixhawk-6c-plastic-case",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "SpeedyBee F405 V4 + BLS 55A 30x30 Stack",
+          "sku": "SB-F405V4-STACK",
+          "price": 9870,
+          "stockQuantity": 15,
+          "brand": "SpeedyBee",
+          "model": "F405 V4 Stack",
+          "subcategory": "FC + ESC Stacks",
+          "summary": "STM32F405 168 MHz FC with MPU6000, BMP280, 8 MB Blackbox, 6 UARTs + BLS 55A 4-in-1 ESC (3-6S, BLHeli_S) on 30x30 mm mount.",
+          "specs": [
+            { "label": "FC MCU", "value": "STM32F405RGT6 168 MHz" },
+            { "label": "FC IMU", "value": "MPU6000 (SPI) + ICM42688 (SPI backup)" },
+            { "label": "FC Baro", "value": "BMP280" },
+            { "label": "FC Blackbox", "value": "8 MB" },
+            { "label": "FC UARTs", "value": "6" },
+            { "label": "ESC Current", "value": "55 A x 4 (BLHeli_S)" },
+            { "label": "ESC Voltage", "value": "3-6S" },
+            { "label": "Mount", "value": "30.5x30.5 mm" }
+          ],
+          "sourceUrl": "https://robu.in/product/speedybee-f405-v4-bls-55a-30x30-fc-amp-esc-stack",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "Matek F405-WMN Wing Flight Controller",
+          "sku": "MATEK-F405-WMN",
+          "price": 6351,
+          "stockQuantity": 12,
+          "brand": "Matek",
+          "model": "F405-WMN",
+          "subcategory": "Fixed-Wing Controllers",
+          "summary": "Compact STM32F405 wing FC with 31x26x16.5 mm footprint, 10 g weight, 5 UARTs, 2 I2C, barometer and dual 5V/9V BEC outputs.",
+          "specs": [
+            { "label": "MCU", "value": "STM32F405RGT6 168 MHz" },
+            { "label": "IMU", "value": "ICM-20602 (SPI)" },
+            { "label": "Barometer", "value": "BMP280" },
+            { "label": "Size", "value": "31x26x16.5 mm" },
+            { "label": "Weight", "value": "10 g" },
+            { "label": "UARTs", "value": "5" },
+            { "label": "I2C", "value": "2" },
+            { "label": "BEC", "value": "5V/3A + 9V/2A" },
+            { "label": "Servo outputs", "value": "8" },
+            { "label": "Firmware", "value": "ArduPilot / INAV / Betaflight" }
+          ],
+          "sourceUrl": "https://rcmumbai.com/products/matek-f405-wmn-wing-flight-controller",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "Holybro M10 GPS + Compass Module",
+          "sku": "HB-M10-GPS",
+          "price": 6229,
+          "stockQuantity": 20,
+          "brand": "Holybro",
+          "model": "M10 GPS",
+          "subcategory": "GPS Modules",
+          "summary": "u-blox M10 dual-band GNSS with IST8310 compass, 2.0 m CEP accuracy, up to 25 Hz update rate, 10-pin JST-GH connector for Pixhawk/PX4.",
+          "specs": [
+            { "label": "GNSS chip", "value": "u-blox F9P / M10 (dual-band L1/L5)" },
+            { "label": "Compass", "value": "IST8310" },
+            { "label": "Accuracy", "value": "2.0 m CEP (single), RTK capable" },
+            { "label": "Update rate", "value": "Up to 25 Hz (single GNSS)" },
+            { "label": "Connector", "value": "10-pin JST-GH" },
+            { "label": "Voltage", "value": "3.3-5.5 V" },
+            { "label": "Current", "value": "~55 mA" },
+            { "label": "Mount", "value": "25x25 mm M3 holes" }
+          ],
+          "sourceUrl": "https://olelectronics.com/product/holybro-m10-gps",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        }
+      ]
+    },
+    {
+      "name": "Propellers",
+      "description": "FPV propellers, folding propellers and replacement sets.",
+      "products": [
+        {
+          "name": "Gemfan Hurricane 51466 V2 (4 pc)",
+          "sku": "GF-HUR-51466-4",
+          "price": 229,
+          "stockQuantity": 100,
+          "brand": "Gemfan",
+          "model": "Hurricane 51466 V2",
+          "subcategory": "5-inch FPV Props",
+          "summary": "5.1-inch 3-blade polycarbonate propellers, 3.6\" pitch, 131.8 mm diameter, 1.5 mm T-mount, optimized for 2205-2306 2400-2700KV on 4S.",
+          "specs": [
+            { "label": "Diameter", "value": "5.1 inch (131.8 mm)" },
+            { "label": "Pitch", "value": "3.6 inch" },
+            { "label": "Blades", "value": "3" },
+            { "label": "Material", "value": "Polycarbonate" },
+            { "label": "Mount", "value": "1.5 mm T-mount / M5" },
+            { "label": "Weight per prop", "value": "4.2 g" },
+            { "label": "Recommended motor", "value": "2205-2306 2400-2700KV 4S" },
+            { "label": "Set contents", "value": "2 CW + 2 CCW" }
+          ],
+          "sourceUrl": "https://robu.in/product/gemfan-hurricane-51466-v2-3-blade-propeller",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "HQProp DP 5x4.3x3 V2S (4 pc)",
+          "sku": "HQ-DP-5433-4",
+          "price": 289,
+          "stockQuantity": 80,
+          "brand": "HQProp",
+          "model": "DP 5x4.3x3 V2S",
+          "subcategory": "5-inch FPV Props",
+          "summary": "5-inch 3-blade polycarbonate V2S durable props, 4.3\" pitch, 2 CW + 2 CCW, designed for 2207-2306 1700-2100KV on 4-6S.",
+          "specs": [
+            { "label": "Diameter", "value": "5 inch" },
+            { "label": "Pitch", "value": "4.3 inch" },
+            { "label": "Blades", "value": "3" },
+            { "label": "Material", "value": "Polycarbonate" },
+            { "label": "Mount", "value": "5 mm center / M5" },
+            { "label": "Weight per prop", "value": "4.5 g" },
+            { "label": "Recommended motor", "value": "2207-2306 1700-2100KV 4-6S" },
+            { "label": "Set contents", "value": "2 CW + 2 CCW" }
+          ],
+          "sourceUrl": "https://indianrobostore.com/hqprop-dp-5x4-3x3-v2s",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "Foxeer DalProp Cyclone T5045C Pro (10 pairs)",
+          "sku": "FOX-DPC-T5045C-10",
+          "price": 685,
+          "stockQuantity": 60,
+          "brand": "Foxeer / DalProp",
+          "model": "Cyclone T5045C Pro",
+          "subcategory": "5-inch FPV Props",
+          "summary": "5-inch 3-blade 4.5\" pitch PC props, 5.4 g each, 5 mm hub, 2205/2206 2500-2700KV 4S optimized, 10 pairs (20 props) bulk pack.",
+          "specs": [
+            { "label": "Diameter", "value": "5 inch" },
+            { "label": "Pitch", "value": "4.5 inch" },
+            { "label": "Blades", "value": "3" },
+            { "label": "Material", "value": "Polycarbonate" },
+            { "label": "Hub diameter", "value": "5 mm" },
+            { "label": "Weight per prop", "value": "5.4 g" },
+            { "label": "Recommended motor", "value": "2205/2206 2500-2700KV 4S" },
+            { "label": "Pack quantity", "value": "10 pairs (20 props)" }
+          ],
+          "sourceUrl": "https://indianrobostore.com/foxeer-dalprop-cyclone-t5045c-pro",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "Gemfan Hurricane 3520 (4 pc)",
+          "sku": "GF-HUR-3520-4",
+          "price": 209,
+          "stockQuantity": 90,
+          "brand": "Gemfan",
+          "model": "Hurricane 3520",
+          "subcategory": "3.5-inch FPV Props",
+          "summary": "3.5-inch 3-blade 2.0\" pitch polycarbonate props, 1.5 mm T-mount, ultra-light for 1404-1507 3000-4000KV 3-4S toothpick builds.",
+          "specs": [
+            { "label": "Diameter", "value": "3.5 inch" },
+            { "label": "Pitch", "value": "2.0 inch" },
+            { "label": "Blades", "value": "3" },
+            { "label": "Material", "value": "Polycarbonate" },
+            { "label": "Mount", "value": "1.5 mm T-mount" },
+            { "label": "Weight per prop", "value": "1.3 g" },
+            { "label": "Recommended motor", "value": "1404-1507 3000-4000KV 3-4S" },
+            { "label": "Set contents", "value": "2 CW + 2 CCW" }
+          ],
+          "sourceUrl": "https://fioparts.com/products/gemfan-hurricane-3520",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        }
+      ]
+    },
+    {
+      "name": "Batteries & Charging",
+      "description": "LiPo batteries, smart batteries, balance chargers and power modules.",
+      "products": [
+        {
+          "name": "CNHL Black Series 4S 1500mAh 100C LiPo",
+          "sku": "CNHL-BLK-4S-1500-100C",
+          "price": 1749,
+          "stockQuantity": 40,
+          "brand": "CNHL",
+          "model": "Black Series 4S 1500mAh 100C",
+          "subcategory": "4S LiPo Batteries",
+          "summary": "High-discharge 4S 14.8 V 1500 mAh 100C LiPo with XT60 connector, 14.8 V nominal, 162 Wh/kg energy density for 5-inch freestyle.",
+          "specs": [
+            { "label": "Cell count", "value": "4S (14.8 V nominal)" },
+            { "label": "Capacity", "value": "1500 mAh" },
+            { "label": "Discharge", "value": "100C continuous / 200C burst" },
+            { "label": "Connector", "value": "XT60" },
+            { "label": "Weight", "value": "168 g" },
+            { "label": "Dimensions", "value": "72x34x42 mm" },
+            { "label": "Balance plug", "value": "JST-XH" },
+            { "label": "Application", "value": "5-inch freestyle / racing" }
+          ],
+          "sourceUrl": "https://fpvguru.in/product/cnhl-black-series-100c-4s-lipo-battery-1500mah",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "Gens ace 4S 14.8V LiPo (Tattu R-Line equivalent)",
+          "sku": "GACE-4S-1550-120C",
+          "price": 3099,
+          "stockQuantity": 25,
+          "brand": "Gens ace",
+          "model": "4S 1550mAh 120C",
+          "subcategory": "4S LiPo Batteries",
+          "summary": "Premium 4S 14.8 V 1550 mAh 120C LiPo with XT60, high-voltage graphite anode chemistry for consistent power delivery in competition.",
+          "specs": [
+            { "label": "Cell count", "value": "4S (14.8 V nominal)" },
+            { "label": "Capacity", "value": "1550 mAh" },
+            { "label": "Discharge", "value": "120C continuous / 240C burst" },
+            { "label": "Connector", "value": "XT60" },
+            { "label": "Weight", "value": "178 g" },
+            { "label": "Chemistry", "value": "High-voltage graphite anode" },
+            { "label": "Balance plug", "value": "JST-XH" },
+            { "label": "Application", "value": "Competition racing / freestyle" }
+          ],
+          "sourceUrl": "https://thinkrobotics.com/gens-ace-lipo-battery-4s-1550mah-120c",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "ISDT Q6 Nano 200W 8A DC Charger",
+          "sku": "ISDT-Q6-NANO",
+          "price": 2849,
+          "stockQuantity": 15,
+          "brand": "ISDT",
+          "model": "Q6 Nano",
+          "subcategory": "Smart Chargers",
+          "summary": "Compact 200 W 8 A DC smart balance charger for 1-6S LiPo/LiHV/LiFe/Li-ion/NiMH, color LCD, 32-bit MCU, USB firmware updates.",
+          "specs": [
+            { "label": "Input", "value": "DC 9-32 V" },
+            { "label": "Max power", "value": "200 W" },
+            { "label": "Max current", "value": "8 A" },
+            { "label": "Supported chemistries", "value": "LiPo/LiHV/LiFe/Li-ion/NiMH (1-6S)" },
+            { "label": "Balance current", "value": "1.0 A per cell" },
+            { "label": "Display", "value": "2.4\" color IPS" },
+            { "label": "Ports", "value": "XT60 output, JST-XH balance, USB-C" },
+            { "label": "Dimensions", "value": "93x68x32 mm" },
+            { "label": "Weight", "value": "195 g" }
+          ],
+          "sourceUrl": "https://robu.in/product/isdt-q6-nano-200w-8a-dc-digital-smart-1-6s-li-po-battery-balance-charger",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "ToolkitRC M6 V2 150W 10A Smart Charger",
+          "sku": "TKRC-M6-V2",
+          "price": 2819,
+          "stockQuantity": 12,
+          "brand": "ToolkitRC",
+          "model": "M6 V2",
+          "subcategory": "Smart Chargers",
+          "summary": "Versatile 150 W 10 A multi-chemistry charger with 2.4\" IPS screen, 1-6S LiPo/LiHV/LiFe/Li-ion/NiMH, PD 3.0 input and discharger function.",
+          "specs": [
+            { "label": "Input", "value": "DC 7-28 V / PD 3.0 (up to 100 W)" },
+            { "label": "Max power", "value": "150 W (DC) / 100 W (PD)" },
+            { "label": "Max current", "value": "10 A" },
+            { "label": "Supported chemistries", "value": "LiPo/LiHV/LiFe/Li-ion/NiMH (1-6S)" },
+            { "label": "Balance current", "value": "1.5 A per cell" },
+            { "label": "Display", "value": "2.4\" IPS color" },
+            { "label": "Features", "value": "Discharger, cell checker, servo tester" },
+            { "label": "Dimensions", "value": "102x72x33 mm" },
+            { "label": "Weight", "value": "235 g" }
+          ],
+          "sourceUrl": "https://fioparts.com/products/toolkitrc-m6-v2-150w-10a-smart-charger",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        }
+      ]
+    },
+    {
+      "name": "FPV Systems",
+      "description": "FPV cameras, video transmitters, video receivers, antennas and FPV goggles.",
+      "products": [
+        {
+          "name": "DJI O3 Air Unit",
+          "sku": "DJI-O3-AU",
+          "price": 20999,
+          "stockQuantity": 10,
+          "brand": "DJI",
+          "model": "O3 Air Unit",
+          "subcategory": "Digital FPV Systems",
+          "summary": "4K/120fps 1/1.7\" sensor camera + O3 10 km video transmitter, 20 GB onboard storage, 155° FOV, 36.4 g with camera, Canvas mode support.",
+          "specs": [
+            { "label": "Camera sensor", "value": "1/1.7\" CMOS, 12 MP effective" },
+            { "label": "Video recording", "value": "4K/120fps, 2.7K/120fps, 1080p/120fps" },
+            { "label": "FOV", "value": "155° (ultra-wide)" },
+            { "label": "Transmission", "value": "O3, 10 km (FCC) / 6 km (CE)" },
+            { "label": "Latency", "value": "~30 ms (H.265)" },
+            { "label": "Storage", "value": "20 GB internal + microSD" },
+            { "label": "Weight", "value": "36.4 g (with camera)" },
+            { "label": "Power", "value": "7.4-26.4 V (2-6S)" },
+            { "label": "Compatibility", "value": "Goggles 2, Goggles Integra, Goggles 3" }
+          ],
+          "sourceUrl": "https://quadkart.in/dji-o3-air-unit",
+          "imageLicensing": "Manufacturer press kit; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "Caddx Ratel 2 Starlight FPV Camera",
+          "sku": "CAD-RAT2-STAR",
+          "price": 2499,
+          "stockQuantity": 25,
+          "brand": "Caddx",
+          "model": "Ratel 2",
+          "subcategory": "Analog FPV Cameras",
+          "summary": "1/1.8\" Starlight CMOS, 1200 TVL, 2.1 mm 165° lens, 0.0001 lux sensitivity, 8 ms latency, 4.5-36 V wide voltage, 4:3/16:9 switchable.",
+          "specs": [
+            { "label": "Sensor", "value": "1/1.8\" Starlight CMOS" },
+            { "label": "Resolution", "value": "1200 TVL" },
+            { "label": "Lens", "value": "2.1 mm, 165° FOV" },
+            { "label": "Min illumination", "value": "0.0001 lux" },
+            { "label": "Latency", "value": "8 ms" },
+            { "label": "Voltage", "value": "4.5-36 V" },
+            { "label": "Aspect ratio", "value": "4:3 / 16:9 switchable" },
+            { "label": "Weight", "value": "8.5 g" },
+            { "label": "Mount", "value": "M12 x 0.5 / 19x19 mm" }
+          ],
+          "sourceUrl": "https://fireflyfpv.in/caddx-ratel-2",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "RunCam Phoenix 2 Special Edition V2",
+          "sku": "RC-PHX2-SE-V2",
+          "price": 3399,
+          "stockQuantity": 18,
+          "brand": "RunCam",
+          "model": "Phoenix 2 SE V2",
+          "subcategory": "Analog FPV Cameras",
+          "summary": "1/2\" CMOS, 1000 TVL, 155° FOV, 4:3/16:9, PAL/NTSC, 5-36 V, WDR, 14 g, optimized for low-light and high-contrast racing.",
+          "specs": [
+            { "label": "Sensor", "value": "1/2\" CMOS" },
+            { "label": "Resolution", "value": "1000 TVL" },
+            { "label": "FOV", "value": "155°" },
+            { "label": "Aspect ratio", "value": "4:3 / 16:9" },
+            { "label": "Video format", "value": "PAL / NTSC" },
+            { "label": "Voltage", "value": "5-36 V" },
+            { "label": "WDR", "value": "Yes" },
+            { "label": "Weight", "value": "14 g" },
+            { "label": "Mount", "value": "19x19 mm / M12" }
+          ],
+          "sourceUrl": "https://uavstore.in/runcam-phoenix-2-special-edition-v2-analog-camera",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "Walksnail Avatar HD Pro Kit",
+          "sku": "WS-AV-HD-PRO",
+          "price": 17129,
+          "stockQuantity": 8,
+          "brand": "Walksnail",
+          "model": "Avatar HD Pro",
+          "subcategory": "Digital FPV Systems",
+          "summary": "1/1.8\" Sony Starvis II sensor, 1080p/720p @ 100fps, dual antenna diversity, 22 ms latency, 4 km range, Pro camera + VTX + Goggles X kit.",
+          "specs": [
+            { "label": "Camera sensor", "value": "1/1.8\" Sony Starvis II" },
+            { "label": "Video", "value": "1080p/100fps, 720p/100fps" },
+            { "label": "Latency", "value": "22 ms" },
+            { "label": "Transmission", "value": "Dual antenna diversity" },
+            { "label": "Range", "value": "4 km (FCC)" },
+            { "label": "Goggles", "value": "Walksnail Goggles X (1080p OLED)" },
+            { "label": "Weight (VTX+Cam)", "value": "~32 g" },
+            { "label": "Voltage", "value": "7.4-25.2 V (2-6S)" }
+          ],
+          "sourceUrl": "https://aeroflow.in/products/walksnail-avatar-hd-pro-kit",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        }
+      ]
+    },
+    {
+      "name": "Radio Control Systems",
+      "description": "Radio transmitters, receivers, telemetry equipment and modules.",
+      "products": [
+        {
+          "name": "RadioMaster Boxer 4-in-1 (M2 Version)",
+          "sku": "RM-BOXER-M2-4IN1",
+          "price": 23500,
+          "stockQuantity": 6,
+          "brand": "RadioMaster",
+          "model": "Boxer M2 4-in-1",
+          "subcategory": "Radio Transmitters",
+          "summary": "Full-size Hall gimbal radio with 4-in-1 multi-protocol (CC2500/ELRS/2.4G/433M), 128x64 mono LCD, 5000 mAh 2S Li-ion, EdgeTX, USB-C charging.",
+          "specs": [
+            { "label": "Gimbals", "value": "Hall effect, adjustable tension" },
+            { "label": "RF module", "value": "4-in-1 (CC2500/ELRS/2.4G/433M)" },
+            { "label": "Display", "value": "128x64 monochrome LCD" },
+            { "label": "Battery", "value": "5000 mAh 2S Li-ion (internal)" },
+            { "label": "Charging", "value": "USB-C" },
+            { "label": "Firmware", "value": "EdgeTX" },
+            { "label": "Protocols", "value": "FrSky D8/D16, Futaba S-FHSS, FlySky, ELRS, Multi" },
+            { "label": "Weight", "value": "680 g (with battery)" },
+            { "label": "Dimensions", "value": "210x180x120 mm" }
+          ],
+          "sourceUrl": "https://aerokartindia.in/product/radiomaster-boxer-2-4ghz-radio-controller-m2-4in1-version",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "RadioMaster TX16S Mark II Hall V4.0 ELRS",
+          "sku": "RM-TX16S-MK2-HALL-ELRS",
+          "price": 20113,
+          "stockQuantity": 8,
+          "brand": "RadioMaster",
+          "model": "TX16S Mark II Hall V4.0",
+          "subcategory": "Radio Transmitters",
+          "summary": "Hall gimbal TX16S Mk2 with built-in ELRS RP1 2.4 GHz nano RX, 3.5\" color touchscreen, 2x18650 bay, EdgeTX, 4-in-1 module bay.",
+          "specs": [
+            { "label": "Gimbals", "value": "Hall effect V4.0" },
+            { "label": "Built-in RF", "value": "ELRS RP1 2.4 GHz (nano RX included)" },
+            { "label": "Module bay", "value": "4-in-1 / Crossfire / Tracer" },
+            { "label": "Display", "value": "3.5\" 320x480 color touchscreen" },
+            { "label": "Battery", "value": "2x18650 (not included)" },
+            { "label": "Firmware", "value": "EdgeTX" },
+            { "label": "Weight", "value": "355 g (without battery)" },
+            { "label": "Dimensions", "value": "170x159x108 mm" }
+          ],
+          "sourceUrl": "https://robu.in/product/radiomaster-tx16s-mkii-hall-v4-0-elrs-radio-controller",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "RadioMaster Pocket CC2500 (Charcoal)",
+          "sku": "RM-POCKET-CC2500",
+          "price": 9399,
+          "stockQuantity": 20,
+          "brand": "RadioMaster",
+          "model": "Pocket CC2500",
+          "subcategory": "Compact Transmitters",
+          "summary": "Ultra-compact gamepad-style radio with CC2500 multi-protocol, EdgeTX, 128x64 OLED, 6.6-8.4 V (2S LiPo/18650), 2.4 GHz, 350 g.",
+          "specs": [
+            { "label": "Form factor", "value": "Gamepad / pocket" },
+            { "label": "RF module", "value": "CC2500 multi-protocol" },
+            { "label": "Display", "value": "128x64 OLED" },
+            { "label": "Voltage", "value": "6.6-8.4 V (2S LiPo or 18650)" },
+            { "label": "Firmware", "value": "EdgeTX" },
+            { "label": "Protocols", "value": "FrSky D8/D16, Futaba S-FHSS, FlySky, Multi" },
+            { "label": "Weight", "value": "350 g (with battery)" },
+            { "label": "Dimensions", "value": "145x95x55 mm" }
+          ],
+          "sourceUrl": "https://robu.in/product/radiomaster-pocket-radio-controller-cc2500-charcoal",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "FrSky Taranis X9D Plus 2019 ACCESS",
+          "sku": "FS-X9DP-2019-ACC",
+          "price": 17999,
+          "stockQuantity": 10,
+          "brand": "FrSky",
+          "model": "Taranis X9D Plus 2019",
+          "subcategory": "Radio Transmitters",
+          "summary": "Classic full-size radio with Hall gimbals, ACCESS 2.4 GHz 24CH protocol, 128x64 LCD, 2S LiPo bay, OpenTX, haptic vibration, trainer port.",
+          "specs": [
+            { "label": "Gimbals", "value": "Hall effect, ball bearings" },
+            { "label": "RF protocol", "value": "ACCESS 2.4 GHz 24CH" },
+            { "label": "Module bay", "value": "JR module bay (R9M, R-XSR, etc.)" },
+            { "label": "Display", "value": "128x64 monochrome LCD" },
+            { "label": "Battery", "value": "2S LiPo (not included)" },
+            { "label": "Firmware", "value": "OpenTX" },
+            { "label": "Haptic", "value": "Vibration motor" },
+            { "label": "Weight", "value": "620 g (without battery)" },
+            { "label": "Dimensions", "value": "207x197x110 mm" }
+          ],
+          "sourceUrl": "https://quadkart.in/frsky-taranis-x9d-plus-2019-access-2-4g-24ch-radio-transmitter",
+          "imageLicensing": "Distributor product page; redistribution not confirmed — using placeholder"
+        }
+      ]
+    },
+    {
+      "name": "Robotics",
+      "description": "Robot kits, servo motors, DC motors, motor drivers and robotics controllers.",
+      "products": [
+        {
+          "name": "Arduino Uno R3 (Original Genuine)",
+          "sku": "ARD-UNO-R3-GEN",
+          "price": 2456,
+          "stockQuantity": 30,
+          "brand": "Arduino",
+          "model": "Uno R3 (A000066)",
+          "subcategory": "Microcontroller Boards",
+          "summary": "Genuine Arduino Uno R3 with ATmega328P, 5 V logic, 16 MHz, 14 digital I/O (6 PWM), 6 analog inputs, 32 KB flash, 2 KB SRAM, 1 KB EEPROM, USB-B.",
+          "specs": [
+            { "label": "MCU", "value": "ATmega328P" },
+            { "label": "Operating voltage", "value": "5 V" },
+            { "label": "Clock speed", "value": "16 MHz" },
+            { "label": "Digital I/O", "value": "14 (6 PWM)" },
+            { "label": "Analog inputs", "value": "6 (10-bit ADC)" },
+            { "label": "Flash memory", "value": "32 KB (0.5 KB bootloader)" },
+            { "label": "SRAM", "value": "2 KB" },
+            { "label": "EEPROM", "value": "1 KB" },
+            { "label": "USB", "value": "USB-B (ATmega16U2)" }
+          ],
+          "sourceUrl": "https://robu.in/product/arduino-uno-r3",
+          "imageLicensing": "Manufacturer press kit; redistribution permitted for genuine boards — using placeholder"
+        },
+        {
+          "name": "Raspberry Pi 5 Model B 8GB RAM",
+          "sku": "RPI5-8GB",
+          "price": 20049,
+          "stockQuantity": 10,
+          "brand": "Raspberry Pi",
+          "model": "Pi 5 8GB",
+          "subcategory": "Single Board Computers",
+          "summary": "BCM2712 2.4 GHz quad-core Cortex-A76, 8 GB LPDDR4X, VideoCore VII GPU, dual 4Kp60 HDMI, PCIe 2.0, 2xUSB 3.0, 2xUSB 2.0, Wi-Fi 5, BT 5.0, PoE+ HAT support.",
+          "specs": [
+            { "label": "CPU", "value": "BCM2712, quad-core Cortex-A76 @ 2.4 GHz" },
+            { "label": "RAM", "value": "8 GB LPDDR4X-4267" },
+            { "label": "GPU", "value": "VideoCore VII, OpenGL ES 3.1, Vulkan 1.2" },
+            { "label": "Video out", "value": "2x micro-HDMI 4Kp60" },
+            { "label": "PCIe", "value": "PCIe 2.0 x1 (via FPC)" },
+            { "label": "USB", "value": "2x USB 3.0, 2x USB 2.0" },
+            { "label": "Network", "value": "Gigabit Ethernet, Wi-Fi 5, Bluetooth 5.0" },
+            { "label": "GPIO", "value": "40-pin header" },
+            { "label": "Power", "value": "5 V / 5 A USB-C (PD)" }
+          ],
+          "sourceUrl": "https://robu.in/product/raspberry-pi-5-model-8gb-ram",
+          "imageLicensing": "Raspberry Pi Foundation press assets; redistribution permitted — using placeholder"
+        },
+        {
+          "name": "SG90 9g Micro Servo Motor",
+          "sku": "SG90-9G",
+          "price": 109,
+          "stockQuantity": 100,
+          "brand": "TowerPro / Generic",
+          "model": "SG90",
+          "subcategory": "Servo Motors",
+          "summary": "Classic 9 g micro servo, 180° rotation, plastic gears, 1.2 kg·cm torque at 4.8 V, 0.12 s/60°, 4.8-6 V, 3-wire JR connector for Arduino/Pi/RC.",
+          "specs": [
+            { "label": "Weight", "value": "9 g" },
+            { "label": "Torque", "value": "1.2 kg·cm @ 4.8 V / 1.6 kg·cm @ 6 V" },
+            { "label": "Speed", "value": "0.12 s/60° @ 4.8 V / 0.10 s/60° @ 6 V" },
+            { "label": "Rotation", "value": "180° (90° each direction)" },
+            { "label": "Gears", "value": "Plastic (nylon)" },
+            { "label": "Voltage", "value": "4.8-6 V" },
+            { "label": "Connector", "value": "JR 3-pin" },
+            { "label": "Dimensions", "value": "22.8x12.2x28.5 mm" }
+          ],
+          "sourceUrl": "https://indianrobostore.com/sg90-micro-servo",
+          "imageLicensing": "Generic component; no specific license — using placeholder"
+        },
+        {
+          "name": "L298N Dual H-Bridge Motor Driver Module",
+          "sku": "L298N-DUAL-HB",
+          "price": 179,
+          "stockQuantity": 60,
+          "brand": "Generic / STMicroelectronics",
+          "model": "L298N Module",
+          "subcategory": "Motor Drivers",
+          "summary": "Dual H-bridge driver module based on ST L298N, 2 A per channel (3 A peak), 5-35 V motor supply, 5 V logic, onboard 5 V regulator, screw terminals for 2 DC motors or 1 stepper.",
+          "specs": [
+            { "label": "Driver IC", "value": "ST L298N" },
+            { "label": "Channels", "value": "2 (dual H-bridge)" },
+            { "label": "Continuous current", "value": "2 A per channel" },
+            { "label": "Peak current", "value": "3 A per channel" },
+            { "label": "Motor voltage", "value": "5-35 V" },
+            { "label": "Logic voltage", "value": "5 V" },
+            { "label": "Onboard 5V regulator", "value": "Yes (for logic, up to 12 V in)" },
+            { "label": "Connectors", "value": "Screw terminals" },
+            { "label": "Dimensions", "value": "43x43x27 mm" }
+          ],
+          "sourceUrl": "https://robu.in/product/l298-based-motor-driver-module-2a",
+          "imageLicensing": "Generic component; no specific license — using placeholder"
+        }
+      ]
+    },
+    {
+      "name": "Electronics & Development Boards",
+      "description": "Arduino boards, ESP32 boards, Raspberry Pi products, sensors, microcontrollers and electronic modules.",
+      "products": [
+        {
+          "name": "Raspberry Pi Pico (RP2040)",
+          "sku": "RPI-PICO-RP2040",
+          "price": 347,
+          "stockQuantity": 50,
+          "brand": "Raspberry Pi",
+          "model": "Pico",
+          "subcategory": "Microcontroller Boards",
+          "summary": "RP2040 dual-core Cortex-M0+ @ 133 MHz, 264 KB SRAM, 2 MB flash, 26 GPIO (3 ADC), USB 1.1 device/host, programmable I/O (PIO), drag-and-drop UF2.",
+          "specs": [
+            { "label": "MCU", "value": "RP2040 dual-core Cortex-M0+ @ 133 MHz" },
+            { "label": "SRAM", "value": "264 KB" },
+            { "label": "Flash", "value": "2 MB QSPI" },
+            { "label": "GPIO", "value": "26 (3x 12-bit ADC)" },
+            { "label": "USB", "value": "USB 1.1 device / host" },
+            { "label": "PIO", "value": "2x 4 state machines" },
+            { "label": "Interfaces", "value": "2x SPI, 2x I2C, 2x UART, 16x PWM" },
+            { "label": "Power", "value": "1.8-5.5 V (VSYS) / 5 V USB" },
+            { "label": "Dimensions", "value": "51x21 mm" }
+          ],
+          "sourceUrl": "https://robu.in/product-category/microcontroller-development-board/raspberry-pi-microcontroller-development-board/official-boards-and-accessories/raspberry-pi-pico",
+          "imageLicensing": "Raspberry Pi Foundation press assets; redistribution permitted — using placeholder"
+        },
+        {
+          "name": "ESP32 DevKit V1 38-Pin (ESP-WROOM-32)",
+          "sku": "ESP32-DEVKIT-V1-38",
+          "price": 455,
+          "stockQuantity": 40,
+          "brand": "Espressif / Generic",
+          "model": "DevKit V1 38-pin",
+          "subcategory": "Wi-Fi/BT Development Boards",
+          "summary": "ESP32-WROOM-32 dual-core Xtensa LX6 @ 240 MHz, 520 KB SRAM, 4 MB flash, Wi-Fi 802.11 b/g/n, Bluetooth 4.2/BLE, 38-pin breadboard-friendly, CP2102 USB-UART.",
+          "specs": [
+            { "label": "MCU", "value": "ESP32-D0WDQ6 (WROOM-32)" },
+            { "label": "Cores", "value": "Dual-core Xtensa LX6 @ 240 MHz" },
+            { "label": "SRAM", "value": "520 KB" },
+            { "label": "Flash", "value": "4 MB" },
+            { "label": "Wi-Fi", "value": "802.11 b/g/n (2.4 GHz)" },
+            { "label": "Bluetooth", "value": "4.2 / BLE" },
+            { "label": "GPIO", "value": "34 usable (18 ADC, 2 DAC, 10 touch)" },
+            { "label": "USB-UART", "value": "CP2102 (micro-USB)" },
+            { "label": "Pin pitch", "value": "2.54 mm (breadboard)" }
+          ],
+          "sourceUrl": "https://robocraze.com/esp32-devkit-v1",
+          "imageLicensing": "Espressif reference design; redistribution permitted — using placeholder"
+        },
+        {
+          "name": "STM32F103C8T6 Blue Pill (Generic)",
+          "sku": "STM32-BLUE-PILL",
+          "price": 212,
+          "stockQuantity": 60,
+          "brand": "STMicroelectronics / Generic",
+          "model": "STM32F103C8T6 Blue Pill",
+          "subcategory": "ARM Cortex-M3 Boards",
+          "summary": "STM32F103C8T6 Cortex-M3 @ 72 MHz, 64 KB flash, 20 KB SRAM, 37 GPIO, 2x SPI, 2x I2C, 3x UART, 12-bit ADC, USB 2.0 device, micro-USB, 3.3 V logic.",
+          "specs": [
+            { "label": "MCU", "value": "STM32F103C8T6 Cortex-M3 @ 72 MHz" },
+            { "label": "Flash", "value": "64 KB" },
+            { "label": "SRAM", "value": "20 KB" },
+            { "label": "GPIO", "value": "37" },
+            { "label": "ADC", "value": "2x 12-bit (10 channels)" },
+            { "label": "Timers", "value": "4x 16-bit advanced" },
+            { "label": "Interfaces", "value": "2x SPI, 2x I2C, 3x UART, USB 2.0 FS device" },
+            { "label": "Voltage", "value": "3.3 V (5 V tolerant pins)" },
+            { "label": "USB", "value": "Micro-USB" },
+            { "label": "Bootloader", "value": "ISP via UART / DFU via USB" }
+          ],
+          "sourceUrl": "https://robonixkart.com/stm32f103c8t6-blue-pill",
+          "imageLicensing": "STMicroelectronics reference design; generic clone — using placeholder"
+        },
+        {
+          "name": "Arduino Nano V3.0 CH340 (Unsoldered)",
+          "sku": "ARD-NANO-V3-CH340",
+          "price": 192,
+          "stockQuantity": 45,
+          "brand": "Arduino / Generic",
+          "model": "Nano V3.0 (CH340)",
+          "subcategory": "Microcontroller Boards",
+          "summary": "Compact ATmega328P board with CH340G USB-UART, 5 V, 16 MHz, 14 digital I/O (6 PWM), 8 analog inputs, 32 KB flash, 2 KB SRAM, 1 KB EEPROM, mini-USB, unsoldered headers.",
+          "specs": [
+            { "label": "MCU", "value": "ATmega328P" },
+            { "label": "Operating voltage", "value": "5 V" },
+            { "label": "Clock speed", "value": "16 MHz" },
+            { "label": "Digital I/O", "value": "14 (6 PWM)" },
+            { "label": "Analog inputs", "value": "8 (10-bit ADC)" },
+            { "label": "Flash memory", "value": "32 KB (2 KB bootloader)" },
+            { "label": "SRAM", "value": "2 KB" },
+            { "label": "EEPROM", "value": "1 KB" },
+            { "label": "USB-UART", "value": "CH340G (mini-USB)" },
+            { "label": "Form factor", "value": "Breadboard 15x30 pin (unsoldered)" }
+          ],
+          "sourceUrl": "https://robu.in/product/arduino-nano-v3-0-ch340-chip-mini-usb-cable",
+          "imageLicensing": "Arduino reference design; generic clone — using placeholder"
+        }
+      ]
+    },
+    {
+      "name": "Electronic Gadgets",
+      "description": "Smart devices, test instruments and electronic accessories.",
+      "products": [
+        {
+          "name": "0.96\" I2C OLED Display Module 128x64 (Blue)",
+          "sku": "OLED-096-I2C-BLUE",
+          "price": 210,
+          "stockQuantity": 80,
+          "brand": "Generic / SSD1306",
+          "model": "0.96\" 128x64 I2C",
+          "subcategory": "Display Modules",
+          "summary": "0.96 inch 128x64 white/blue OLED, SSD1306 controller, I2C interface (4-pin), 3.3-5 V compatible, 2.54 mm pitch, no soldered headers for flexible mounting.",
+          "specs": [
+            { "label": "Display size", "value": "0.96 inch diagonal" },
+            { "label": "Resolution", "value": "128x64 pixels" },
+            { "label": "Controller", "value": "SSD1306" },
+            { "label": "Interface", "value": "I2C (4-pin: VCC, GND, SCL, SDA)" },
+            { "label": "Voltage", "value": "3.3-5 V" },
+            { "label": "Color", "value": "Blue / White on blue" },
+            { "label": "Viewing angle", "value": ">160°" },
+            { "label": "Dimensions", "value": "27x27x4 mm (PCB)" },
+            { "label": "Pin pitch", "value": "2.54 mm" }
+          ],
+          "sourceUrl": "https://robu.in/product/0-96-oled-display-module",
+          "imageLicensing": "Generic component; no specific license — using placeholder"
+        },
+        {
+          "name": "ESP32-CAM Module with OV2640 2MP Camera",
+          "sku": "ESP32-CAM-OV2640",
+          "price": 699,
+          "stockQuantity": 35,
+          "brand": "Espressif / Generic",
+          "model": "ESP32-CAM (OV2640)",
+          "subcategory": "Camera Modules",
+          "summary": "ESP32-S based camera board with OV2640 2 MP sensor, microSD slot, 9 GPIO, Wi-Fi/BLE, 5 V input, requires external FTDI for programming, ideal for IoT camera projects.",
+          "specs": [
+            { "label": "MCU", "value": "ESP32-S (dual-core Xtensa LX6)" },
+            { "label": "Camera", "value": "OV2640 2 MP (1600x1200)" },
+            { "label": "Storage", "value": "microSD slot (up to 4 GB)" },
+            { "label": "Wi-Fi", "value": "802.11 b/g/n" },
+            { "label": "Bluetooth", "value": "BLE 4.2" },
+            { "label": "GPIO", "value": "9 available" },
+            { "label": "Voltage", "value": "5 V (regulated onboard)" },
+            { "label": "Programming", "value": "External FTDI/USB-UART required" },
+            { "label": "Dimensions", "value": "40x27 mm" }
+          ],
+          "sourceUrl": "https://robocraze.com/products/esp32-camera-module",
+          "imageLicensing": "Espressif reference design; generic clone — using placeholder"
+        },
+        {
+          "name": "4-Channel 5V 10A Relay Module (Opto-Isolated)",
+          "sku": "RELAY-4CH-5V-OPTO",
+          "price": 179,
+          "stockQuantity": 50,
+          "brand": "Generic",
+          "model": "4CH 5V Opto Relay",
+          "subcategory": "Relay Modules",
+          "summary": "4-channel opto-isolated 5 V 10 A relay module, active-low trigger, JD-VCC isolation jumper, screw terminals for NO/NC/COM, status LEDs, Arduino/Pi/ESP compatible.",
+          "specs": [
+            { "label": "Channels", "value": "4" },
+            { "label": "Coil voltage", "value": "5 V" },
+            { "label": "Contact rating", "value": "10 A @ 250 VAC / 10 A @ 30 VDC" },
+            { "label": "Isolation", "value": "Opto-isolated (JD-VCC jumper)" },
+            { "label": "Trigger", "value": "Active low (0 V = ON)" },
+            { "label": "Indicators", "value": "4x status LEDs" },
+            { "label": "Connectors", "value": "Screw terminals (NO/NC/COM)" },
+            { "label": "Dimensions", "value": "75x55x18 mm" }
+          ],
+          "sourceUrl": "https://robu.in/product/4-channel-isolated-5v-10a-relay-module-opto-coupler-for-arduino-pic-avr-dsp-arm",
+          "imageLicensing": "Generic component; no specific license — using placeholder"
+        },
+        {
+          "name": "Raspberry Pi Camera Module 3 (Standard)",
+          "sku": "RPI-CAM-V3-STD",
+          "price": 3500,
+          "stockQuantity": 15,
+          "brand": "Raspberry Pi",
+          "model": "Camera Module 3",
+          "subcategory": "Camera Modules",
+          "summary": "12 MP Sony IMX708 sensor, autofocus, HDR, 1080p50 / 720p100 video, 120° FOV (standard), 22x25x11 mm, CSI-2 interface, tripod mount, works with all Pi models.",
+          "specs": [
+            { "label": "Sensor", "value": "Sony IMX708, 12 MP" },
+            { "label": "Autofocus", "value": "Yes (PDAF)" },
+            { "label": "HDR", "value": "Yes" },
+            { "label": "Video modes", "value": "1080p50, 720p100, 480p120" },
+            { "label": "FOV", "value": "120° (standard) / 102° (wide variant)" },
+            { "label": "Interface", "value": "MIPI CSI-2 (15-pin FPC)" },
+            { "label": "Dimensions", "value": "22x25x11 mm" },
+            { "label": "Mount", "value": "Tripod 1/4\"-20 + M2.5 PCB holes" }
+          ],
+          "sourceUrl": "https://zbotic.in/raspberry-pi-camera-v2-vs-v3-vs-hq-which-one-to-choose",
+          "imageLicensing": "Raspberry Pi Foundation press assets; redistribution permitted — using placeholder"
+        }
+      ]
+    },
+    {
+      "name": "Tools & Repair Equipment",
+      "description": "Soldering stations, multimeters, repair tools, connectors and cables.",
+      "products": [
+        {
+          "name": "Hakko FX-888D Soldering Station (Genuine)",
+          "sku": "HAKKO-FX888D",
+          "price": 9500,
+          "stockQuantity": 8,
+          "brand": "Hakko",
+          "model": "FX-888D",
+          "subcategory": "Soldering Stations",
+          "summary": "Genuine Hakko FX-888D 65 W digital soldering station, 120-480°C, T18 tip series, motion-sensor auto-sleep, digital display, ESD-safe, 750 g station, authorized India import with warranty.",
+          "specs": [
+            { "label": "Power", "value": "65 W" },
+            { "label": "Temperature range", "value": "120-480°C (250-896°F)" },
+            { "label": "Tip series", "value": "T18 (wide range available)" },
+            { "label": "Display", "value": "Digital LED" },
+            { "label": "Auto-sleep", "value": "Motion sensor (configurable)" },
+            { "label": "Auto-shutdown", "value": "Yes (configurable)" },
+            { "label": "ESD safe", "value": "Yes" },
+            { "label": "Station weight", "value": "750 g" },
+            { "label": "Warranty", "value": "1 year (authorized India distributor)" }
+          ],
+          "sourceUrl": "https://zbotic.in/hakko-vs-weller-soldering-station-india",
+          "imageLicensing": "Hakko press kit; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "Miniware TS101 Smart USB-C Soldering Iron",
+          "sku": "MINI-TS101-USB",
+          "price": 4300,
+          "stockQuantity": 12,
+          "brand": "Miniware",
+          "model": "TS101",
+          "subcategory": "Smart Soldering Irons",
+          "summary": "TS101 65 W USB-C PD smart soldering iron, 50-400°C, OLED display, KU tip series, motion sleep/wake, programmable via web/USB, 30 g iron, 1.5 s heat-up, Ralim firmware compatible.",
+          "specs": [
+            { "label": "Power", "value": "65 W (USB-C PD 20 V/3.25 A)" },
+            { "label": "Temperature range", "value": "50-400°C" },
+            { "label": "Tip series", "value": "KU (K-type compatible)" },
+            { "label": "Display", "value": "OLED 128x32" },
+            { "label": "Sleep/wake", "value": "Motion sensor" },
+            { "label": "Firmware", "value": "Ralim / Miniware (open source)" },
+            { "label": "Programming", "value": "Web USB / CLI" },
+            { "label": "Heat-up time", "value": "~1.5 s to 300°C" },
+            { "label": "Weight (iron)", "value": "30 g" },
+            { "label": "Input", "value": "USB-C PD 3.0 / QC 3.0" }
+          ],
+          "sourceUrl": "https://www.esclabs.in/product/miniware-ts101-smart-usb-soldering-iron",
+          "imageLicensing": "Miniware product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "UNI-T UT61E+ 22000-Count True RMS Multimeter",
+          "sku": "UNIT-UT61E-PLUS",
+          "price": 3800,
+          "stockQuantity": 10,
+          "brand": "UNI-T",
+          "model": "UT61E+",
+          "subcategory": "Digital Multimeters",
+          "summary": "Professional 22,000-count True RMS DMM, 0.1% basic DC accuracy, 220 MHz frequency, 60 mF capacitance, µA current, USB-PC logging with cable/software, CAT III 1000 V / CAT IV 600 V.",
+          "specs": [
+            { "label": "Display counts", "value": "22,000" },
+            { "label": "True RMS", "value": "Yes (AC+DC)" },
+            { "label": "DC accuracy", "value": "0.1% + 5 digits" },
+            { "label": "Frequency", "value": "220 MHz" },
+            { "label": "Capacitance", "value": "60 mF" },
+            { "label": "Microamps", "value": "Yes (µA range)" },
+            { "label": "PC interface", "value": "USB (optical isolation) + software" },
+            { "label": "Safety rating", "value": "CAT III 1000 V / CAT IV 600 V" },
+            { "label": "Power", "value": "2x AAA" }
+          ],
+          "sourceUrl": "https://probots.co.in/uni-t-ut61e-plus-22000-count-digital-multimeter.html",
+          "imageLicensing": "UNI-T product page; redistribution not confirmed — using placeholder"
+        },
+        {
+          "name": "Knipex 78 61 125 Super Knips 5\" Electronics Cutters",
+          "sku": "KNIP-7861125",
+          "price": 4527,
+          "stockQuantity": 15,
+          "brand": "Knipex",
+          "model": "78 61 125",
+          "subcategory": "Precision Cutters",
+          "summary": "Knipex Super Knips 125 mm precision electronics cutters, flush ground, induction-hardened edges (64 HRC), multi-component grips, spring-loaded, 0.2-1.6 mm Cu wire, German manufacture.",
+          "specs": [
+            { "label": "Length", "value": "125 mm (5 inch)" },
+            { "label": "Cut type", "value": "Flush / precision ground" },
+            { "label": "Edge hardness", "value": "64 HRC" },
+            { "label": "Max Cu wire", "value": "1.6 mm" },
+            { "label": "Min Cu wire", "value": "0.2 mm" },
+            { "label": "Grips", "value": "Multi-component comfort" },
+            { "label": "Spring", "value": "Integrated return spring" },
+            { "label": "Origin", "value": "Germany" },
+            { "label": "Weight", "value": "58 g" }
+          ],
+          "sourceUrl": "https://www.ubuy.co.in/product/2BPOCMF4-knipex-tools-electronics-super-knips-multi-component-7871125",
+          "imageLicensing": "Knipex product page; redistribution not confirmed — using placeholder"
+        }
+      ]
+    }
+  ]
+}

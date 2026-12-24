@@ -23,4 +23,15 @@
     <ProjectReference Include="..\..\src\CommerceCore.Api\CommerceCore.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!--
+      Each test collection creates and migrates its own SQL Server database.
+      Running several collections at once can exhaust the connection pool on a
+      small SQL Server container (seen as post-login connection timeouts), so
+      cap concurrency at two collections. This changes scheduling only, never
+      which assertions run.
+    -->
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

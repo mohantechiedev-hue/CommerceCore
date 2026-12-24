@@ -1,0 +1,28 @@
+# ---------------------------------------------------------------------------
+# Optional local overrides for docker-compose.yml.
+#
+# Docker Compose automatically reads docker-compose.override.yml when present.
+# This file is an EXAMPLE: copy it to docker-compose.override.yml only if you
+# need to change ports or use your own TLS certificates.
+#
+# docker-compose.override.yml is not created by default on purpose, so the
+# documented `docker compose --profile core up -d` command uses the defaults.
+# ---------------------------------------------------------------------------
+
+# services:
+#   caddy:
+#     # Use pre-generated mkcert certificates instead of Caddy's internal CA.
+#     # 1. mkcert -install && mkcert localhost 127.0.0.1
+#     # 2. Place the two files in ./certs (git-ignored: *.pem / *.crt).
+#     # 3. Uncomment the volumes below.
+#     volumes:
+#       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+#       - ./certs/localhost.pem:/etc/caddy/certs/localhost.pem:ro
+#       - ./certs/localhost-key.pem:/etc/caddy/certs/localhost-key.pem:ro
+#       - caddy-data:/data
+#       - caddy-config:/config
+#
+#   sqlserver:
+#     # Only needed if the host already uses TCP 1433.
+#     ports:
+#       - "14330:1433"

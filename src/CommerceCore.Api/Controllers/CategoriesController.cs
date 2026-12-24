@@ -34,6 +34,21 @@ public class CategoriesController : ControllerBase
         return Ok(categories);
     }
 
+    /// <summary>
+    /// Returns every category, including inactive ones, for staff/admin
+    /// management screens. The public list endpoint stays active-only.
+    /// </summary>
+    [HttpGet("admin")]
+    [Authorize(Policy = AuthorizationPolicies.StaffOrAdmin)]
+    [ProducesResponseType(typeof(IReadOnlyList<CategoryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetAllForAdmin(CancellationToken cancellationToken)
+    {
+        var categories = await _categoryService.GetAllForAdminAsync(cancellationToken);
+        return Ok(categories);
+    }
+
     /// <summary>Returns a single active category, or 404 if it does not exist.</summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(CategoryResponse), StatusCodes.Status200OK)]
@@ -56,7 +71,7 @@ public class CategoriesController : ControllerBase
 
     /// <summary>Creates a new category.</summary>
     [HttpPost]
-    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
+    [Authorize(Policy = AuthorizationPolicies.StaffOrAdmin)]
     [ProducesResponseType(typeof(CategoryResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -84,7 +99,7 @@ public class CategoriesController : ControllerBase
 
     /// <summary>Updates the name and description of an active category.</summary>
     [HttpPut("{id:int}")]
-    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
+    [Authorize(Policy = AuthorizationPolicies.StaffOrAdmin)]
     [ProducesResponseType(typeof(CategoryResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -118,11 +133,48 @@ public class CategoriesController : ControllerBase
     }
 
     /// <summary>
+    /// Reactivates a deactivated category. Fails with 409 if another active
+    /// category already uses the same name.
+    /// </summary>
+    [HttpPut("{id:int}/reactivate")]
+    [Authorize(Policy = AuthorizationPolicies.StaffOrAdmin)]
+    [ProducesResponseType(typeof(CategoryResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Reactivate(int id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var category = await _categoryService.ReactivateAsync(id, cancellationToken);
+
+            if (category is null)
+            {
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Category not found or already active.",
+                    Status = StatusCodes.Status404NotFound
+                });
+            }
+
+            return Ok(category);
+        }
+        catch (DuplicateCategoryNameException exception)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Title = "Category name already exists.",
+                Detail = exception.Message,
+                Status = StatusCodes.Status409Conflict
+            });
+        }
+    }
+
+    /// <summary>
     /// Deactivates a category (soft delete). The row is kept and its name
     /// becomes available for reuse.
     /// </summary>
     [HttpDelete("{id:int}")]
-    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
+    [Authorize(Policy = AuthorizationPolicies.StaffOrAdmin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Deactivate(int id, CancellationToken cancellationToken)

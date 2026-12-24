@@ -1,0 +1,179 @@
+/* ===========================================================================
+   Shopping cart
+   ---------------------------------------------------------------------------
+   A list of cart lines beside an order summary. Everything uses the shared
+   design tokens, and the two-column layout collapses to one column on narrow
+   screens.
+   =========================================================================== */
+
+.cart-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.cart-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.cart-error-actions {
+  margin-top: var(--space-3);
+}
+
+.cart-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+/* --- Cart lines --------------------------------------------------------- */
+.cart-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.cart-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.cart-item__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cart-item__name {
+  font-size: var(--text-md);
+}
+
+.cart-item__sku {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.cart-item__prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+}
+
+.cart-item__line-total {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.cart-item__error {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+}
+
+.cart-item__controls {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.cart-item__update {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.cart-item__quantity {
+  flex: 0 1 110px;
+}
+
+/* --- Summary ------------------------------------------------------------ */
+.cart-summary {
+  position: sticky;
+  top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.cart-summary__title {
+  font-size: var(--text-md);
+}
+
+.cart-summary__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.cart-summary__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.cart-summary__row dt {
+  color: var(--color-text-soft);
+}
+
+.cart-summary__row dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.cart-summary__row--total {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-md);
+}
+
+.cart-summary__note {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.cart-summary__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (max-width: 860px) {
+  .cart-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .cart-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .cart-item {
+    grid-template-columns: 1fr;
+  }
+
+  .cart-item__controls {
+    justify-content: flex-start;
+  }
+}

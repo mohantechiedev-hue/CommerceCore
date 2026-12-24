@@ -11,21 +11,15 @@ namespace CommerceCore.Api.Controllers;
 [Route("api/v1/[controller]")]
 public class HealthController : ControllerBase
 {
-    private readonly IWebHostEnvironment _environment;
-
-    public HealthController(IWebHostEnvironment environment)
-    {
-        _environment = environment;
-    }
-
     /// <summary>Returns the current health status of the API.</summary>
     [HttpGet]
     public IActionResult Get()
     {
+        // The response is deliberately minimal. It is public and unauthenticated,
+        // so it must not disclose the hosting environment or other internals.
         return Ok(new
         {
             status = "Healthy",
-            environment = _environment.EnvironmentName,
             timestampUtc = DateTime.UtcNow
         });
     }

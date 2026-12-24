@@ -30,11 +30,13 @@ CommerceCore supports a small-to-medium online store that sells physical product
 ### Product & Catalogue
 - Maintain a catalogue of products, each belonging to a category.
 - Track price, stock quantity, and availability status.
-- Products can be searched and filtered by category and price.
+- Products can be searched, filtered, and **sorted** by category and price.
+- **Products can be reactivated** after deactivation.
 
 ### Customers
-- Customers can register and maintain a profile (name, email, addresses).
+- Customers can register and maintain a profile (name, email, addresses, phone).
 - A customer can have multiple shipping/billing addresses.
+- **Customers can edit their profile** (name, phone).
 
 ### Shopping Cart
 - A customer can add products to a cart, change quantities, and remove items.
@@ -45,6 +47,7 @@ CommerceCore supports a small-to-medium online store that sells physical product
 - A customer can place an order from their cart.
 - Placing an order reduces product stock and records the order lines with the price at the time of purchase.
 - An order has a lifecycle: **Pending → Confirmed → Shipped → Delivered**, and can be **Cancelled** before shipping.
+- **Customers can cancel their own orders** (Pending/Confirmed only) with stock restoration.
 - Customers can view their own order history; staff can view all orders.
 
 ### Inventory
@@ -52,12 +55,13 @@ CommerceCore supports a small-to-medium online store that sells physical product
 - The system prevents overselling (never allow stock below zero).
 
 ### Payments (simplified)
-- Record a payment against an order with a status (Pending, Paid, Failed, Refunded).
-- No real payment gateway integration in this phase — payment is simulated.
+- **Payment integration is permanently excluded per owner decision.**
+- No Payment entity or payment endpoints exist.
 
 ### Administration
 - Staff can manage products, categories, and order statuses.
 - Staff can see a simple sales summary (orders count, revenue).
+- **Admins can manage Staff accounts** (create, view, edit, deactivate, set password).
 
 ### Out of scope (for now)
 - Multi-currency, tax engines, shipping-provider integration, real payment gateways,
@@ -70,36 +74,36 @@ CommerceCore supports a small-to-medium online store that sells physical product
 | Role | Description | Main capabilities |
 | --- | --- | --- |
 | **Guest** | Not logged in | Browse products and categories |
-| **Customer** | Registered shopper | Manage profile and addresses, manage cart, place orders, view own orders |
+| **Customer** | Registered shopper | Manage profile and addresses, manage cart, place orders, **cancel own orders**, view own orders |
 | **Staff** | Store employee | Manage products and categories, view and update all orders, view sales summary |
 | **Admin** | System owner | Everything Staff can do, plus manage staff accounts and system settings |
 
-> Authentication and authorisation are **planned but not built yet**. They will be introduced as their own module.
+> Authentication and authorisation are implemented with JWT + rotating refresh tokens, CSRF protection, and role-based policies.
 
 ---
 
 ## 4. Major Modules
 
-Modules are listed in the order they will likely be built. Each is a self-contained slice of the system.
+Modules are listed in the order they were built. Each is a self-contained slice of the system.
 
-| # | Module | Purpose |
-| --- | --- | --- |
-| 1 | **Project Foundation** | Solution structure, configuration, database connection, health endpoint |
-| 2 | **Categories** | Create, read, update, delete product categories |
-| 3 | **Products** | Product catalogue, pricing, stock, search and filtering |
-| 4 | **Customers** | Customer profiles and addresses |
-| 5 | **Authentication & Authorisation** | Registration, login, roles, protected endpoints |
-| 6 | **Shopping Cart** | Cart items, quantities, totals, stock checks |
-| 7 | **Orders** | Order placement, order lines, status lifecycle |
-| 8 | **Inventory** | Stock adjustment rules tied to order events |
-| 9 | **Payments** | Simulated payment records and statuses |
-| 10 | **Reporting** | Basic sales summary for staff |
+| # | Module | Purpose | Status |
+| --- | --- | --- | --- |
+| 1 | **Project Foundation** | Solution structure, configuration, database connection, health endpoint | ✅ Complete |
+| 2 | **Categories** | Create, read, update, delete product categories | ✅ Complete |
+| 3 | **Products** | Product catalogue, pricing, stock, search, filtering, **sorting, reactivation** | ✅ Complete |
+| 4 | **Customers** | Customer profiles and addresses, **profile editing** | ✅ Complete |
+| 5 | **Authentication & Authorisation** | Registration, login, JWT, roles (Customer, Staff, Admin), protected endpoints | ✅ Complete |
+| 6 | **Shopping Cart** | Cart items, quantities, totals, stock checks | ✅ Complete |
+| 7 | **Orders** | Order placement, order lines, status lifecycle, **customer cancellation** | ✅ Complete |
+| 8 | **Inventory** | Stock adjustment rules tied to order events | ✅ Complete |
+| 9 | **Payments** | **EXCLUDED** — per owner decision | ❌ Excluded |
+| 10 | **Reporting** | Sales summary for Staff/Admin, dashboard for Admin | ✅ Complete |
 
 ---
 
 ## 5. Database Entities
 
-Initial entity design. Fields may be refined when each module is implemented.
+Implemented entity design.
 
 ### Category
 | Field | Type | Notes |
@@ -108,6 +112,7 @@ Initial entity design. Fields may be refined when each module is implemented.
 | Name | string | Required, unique |
 | Description | string? | Optional |
 | IsActive | bool | Soft enable/disable |
+| RowVersion | byte[] | Optimistic concurrency |
 
 ### Product
 | Field | Type | Notes |
@@ -121,6 +126,8 @@ Initial entity design. Fields may be refined when each module is implemented.
 | CategoryId | int (FK) | → Category |
 | IsActive | bool | Soft enable/disable |
 | CreatedAtUtc | datetime2 | Audit |
+| ImageFileName | string? | Stored image file name |
+| RowVersion | byte[] | Optimistic concurrency |
 
 ### Customer
 | Field | Type | Notes |
@@ -129,18 +136,22 @@ Initial entity design. Fields may be refined when each module is implemented.
 | FirstName | string | Required |
 | LastName | string | Required |
 | Email | string | Required, unique |
-| PhoneNumber | string? | Optional |
-| PasswordHash | string? | Added with the authentication module |
+| Phone | string? | Optional |
+| PasswordHash | string? | For authenticated users |
+| Role | string | Customer, Staff, or Admin |
+| IsActive | bool | Soft enable/disable |
 | CreatedAtUtc | datetime2 | Audit |
+| RowVersion | byte[] | Optimistic concurrency |
 
 ### Address
 | Field | Type | Notes |
 | --- | --- | --- |
 | Id | int (PK) | Identity |
 | CustomerId | int (FK) | → Customer |
-| Line1 | string | Required |
-| Line2 | string? | Optional |
+| Label | string | Required |
+| Street | string | Required |
 | City | string | Required |
+| State | string | Required |
 | PostalCode | string | Required |
 | Country | string | Required |
 | IsDefault | bool | One default per customer |
@@ -160,6 +171,7 @@ Initial entity design. Fields may be refined when each module is implemented.
 | ProductId | int (FK) | → Product |
 | Quantity | int | Must be > 0 |
 | UnitPrice | decimal(18,2) | Price snapshot |
+| RowVersion | byte[] | Optimistic concurrency |
 
 ### Order
 | Field | Type | Notes |
@@ -169,8 +181,11 @@ Initial entity design. Fields may be refined when each module is implemented.
 | CustomerId | int (FK) | → Customer |
 | Status | enum | Pending, Confirmed, Shipped, Delivered, Cancelled |
 | ShippingAddressId | int (FK) | → Address |
-| TotalAmount | decimal(18,2) | Sum of order lines |
-| PlacedAtUtc | datetime2 | When the order was placed |
+| Subtotal | decimal(18,2) | Sum of order lines |
+| CreatedAtUtc | datetime2 | When the order was placed |
+| UpdatedAtUtc | datetime2 | Last status change |
+| ShippingAddressSnapshot | JSON | Address at checkout time |
+| RowVersion | byte[] | Optimistic concurrency |
 
 ### OrderItem
 | Field | Type | Notes |
@@ -179,18 +194,20 @@ Initial entity design. Fields may be refined when each module is implemented.
 | OrderId | int (FK) | → Order |
 | ProductId | int (FK) | → Product |
 | ProductName | string | Snapshot at purchase time |
+| ProductSku | string | Snapshot at purchase time |
 | UnitPrice | decimal(18,2) | Snapshot at purchase time |
 | Quantity | int | Must be > 0 |
 
-### Payment
+### RefreshToken
 | Field | Type | Notes |
 | --- | --- | --- |
 | Id | int (PK) | Identity |
-| OrderId | int (FK) | → Order, one payment per order (simplified) |
-| Amount | decimal(18,2) | Must match order total |
-| Status | enum | Pending, Paid, Failed, Refunded |
-| Method | string | e.g. "Simulated" |
-| PaidAtUtc | datetime2? | Set when paid |
+| CustomerId | int (FK) | → Customer |
+| TokenHash | string | Hashed refresh token |
+| ExpiresAtUtc | datetime2 | Expiration time |
+| CreatedAtUtc | datetime2 | Creation time |
+| ReplacedAtUtc | datetime2? | When rotated |
+| RevokedAtUtc | datetime2? | When revoked |
 
 ### Relationships at a glance
 ```
@@ -198,7 +215,7 @@ Category 1 ── * Product
 Customer 1 ── * Address
 Customer 1 ── 1 Cart 1 ── * CartItem * ── 1 Product
 Customer 1 ── * Order 1 ── * OrderItem * ── 1 Product
-Order    1 ── 1 Payment
+Customer 1 ── * RefreshToken
 ```
 
 ---
@@ -212,57 +229,84 @@ General conventions:
 - Input validated with DTOs and model validation — entities are never bound directly.
 - Errors return a safe problem-details style payload.
 
-### Planned endpoints (high level)
+### Implemented endpoints
 
-**Categories**
-- `GET /api/v1/categories` — list
+**Categories** (5 endpoints)
+- `GET /api/v1/categories` — list active categories
 - `GET /api/v1/categories/{id}` — detail
-- `POST /api/v1/categories` — create *(Staff)*
-- `PUT /api/v1/categories/{id}` — update *(Staff)*
-- `DELETE /api/v1/categories/{id}` — deactivate *(Staff)*
+- `POST /api/v1/categories` — create *(Admin)*
+- `PUT /api/v1/categories/{id}` — update *(Admin)*
+- `DELETE /api/v1/categories/{id}` — deactivate *(Admin)*
 
-**Products**
-- `GET /api/v1/products` — list with filtering (`categoryId`, `search`, `minPrice`, `maxPrice`) and paging
+**Products** (9 endpoints)
+- `GET /api/v1/products` — list with filtering (`categoryId`, `search`, `minPrice`, `maxPrice`), **sorting** (`sortBy`, `sortOrder`), and paging
 - `GET /api/v1/products/{id}` — detail
-- `POST /api/v1/products` — create *(Staff)*
-- `PUT /api/v1/products/{id}` — update *(Staff)*
-- `DELETE /api/v1/products/{id}` — deactivate *(Staff)*
+- `POST /api/v1/products` — create *(Admin)*
+- `PUT /api/v1/products/{id}` — update *(Admin)*
+- `DELETE /api/v1/products/{id}` — deactivate *(Admin)*
+- `POST /api/v1/products/{id}/image` — upload image *(Admin)*
+- `DELETE /api/v1/products/{id}/image` — delete image *(Admin)*
+- `PUT /api/v1/products/{id}/reactivate` — **reactivate** *(Admin)*
 
-**Customers**
+**Customers** (14 endpoints)
 - `GET /api/v1/customers/me` — own profile *(Customer)*
-- `PUT /api/v1/customers/me` — update own profile *(Customer)*
+- `PUT /api/v1/customers/me` — **update own profile** *(Customer)*
+- `PUT /api/v1/customers/me/password` — change password *(Customer)*
 - `GET /api/v1/customers/me/addresses` — list addresses *(Customer)*
 - `POST /api/v1/customers/me/addresses` — add address *(Customer)*
+- `PUT /api/v1/customers/me/addresses/{id}` — update address *(Customer)*
+- `DELETE /api/v1/customers/me/addresses/{id}` — delete address *(Customer)*
+- `GET /api/v1/admin/customers` — list customers *(Admin)*
+- `GET /api/v1/admin/customers/{id}` — customer detail *(Admin)*
+- `POST /api/v1/admin/customers` — create customer *(Admin)*
+- `PUT /api/v1/admin/customers/{id}` — update customer *(Admin)*
+- `DELETE /api/v1/admin/customers/{id}` — deactivate customer *(Admin)*
+- `POST /api/v1/admin/customers/{id}/set-password` — set password *(Admin)*
 
-**Cart**
-- `GET /api/v1/cart` — current cart *(Customer)*
-- `POST /api/v1/cart/items` — add item *(Customer)*
-- `PUT /api/v1/cart/items/{id}` — change quantity *(Customer)*
-- `DELETE /api/v1/cart/items/{id}` — remove item *(Customer)*
+**Staff Management** (7 endpoints) — *Admin only*
+- `GET /api/v1/admin/customers/staff` — list staff members
+- `GET /api/v1/admin/customers/staff/{id}` — staff detail
+- `POST /api/v1/admin/customers/staff` — create staff account
+- `PUT /api/v1/admin/customers/staff/{id}` — update staff
+- `DELETE /api/v1/admin/customers/staff/{id}` — deactivate staff
+- `POST /api/v1/admin/customers/staff/{id}/set-password` — set staff password
 
-**Orders**
-- `POST /api/v1/orders` — place order from cart *(Customer)*
-- `GET /api/v1/orders` — own orders *(Customer)* / all orders *(Staff)*
-- `GET /api/v1/orders/{id}` — order detail
-- `PUT /api/v1/orders/{id}/status` — change status *(Staff)*
-- `POST /api/v1/orders/{id}/cancel` — cancel *(Customer/Staff)*
+**Cart** (5 endpoints)
+- `GET /api/v1/cart/me` — current cart *(Customer)*
+- `POST /api/v1/cart/me/items` — add item *(Customer)*
+- `PUT /api/v1/cart/me/items/{id}` — change quantity *(Customer)*
+- `DELETE /api/v1/cart/me/items/{id}` — remove item *(Customer)*
+- `DELETE /api/v1/cart/me/items` — clear cart *(Customer)*
 
-**Payments**
-- `POST /api/v1/orders/{id}/payment` — create simulated payment *(Customer)*
-- `GET /api/v1/orders/{id}/payment` — payment status
+**Orders** (7 endpoints)
+- `POST /api/v1/orders/me` — place order from cart *(Customer)*
+- `GET /api/v1/orders/me` — own orders *(Customer)*
+- `GET /api/v1/orders/me/{id}` — order detail *(Customer)*
+- `POST /api/v1/orders/me/{id}/cancel` — **cancel own order** *(Customer)*
+- `GET /api/v1/orders/admin/orders` — all orders *(Staff/Admin)*
+- `GET /api/v1/orders/admin/orders/{id}` — order detail *(Staff/Admin)*
+- `PUT /api/v1/orders/admin/orders/{id}/status` — change status *(Staff/Admin)*
 
-**Reporting**
-- `GET /api/v1/reports/sales-summary` — orders count and revenue *(Staff)*
+**Reporting** (2 endpoints)
+- `GET /api/v1/admin/dashboard/summary` — dashboard counts & revenue *(Staff/Admin)*
+- `GET /api/v1/reports/sales-summary` — sales summary *(Staff/Admin)*
 
-> Endpoint details will be finalised when each module is implemented. Roles in *(italics)* require the authentication module.
+**Auth & Health** (7 endpoints)
+- `POST /api/v1/auth/register` — register customer
+- `POST /api/v1/auth/login` — login
+- `POST /api/v1/auth/refresh` — refresh access token
+- `POST /api/v1/auth/logout` — logout (revokes refresh token)
+- `GET /health` — health check
+- `GET /health/live` — liveness probe
+- `GET /health/ready` — readiness probe
 
 ---
 
 ## 7. Development Phases
 
-Each phase ends with a build, passing tests, and a review before the next phase starts.
+Each phase ended with a build, passing tests, and a review before the next phase started.
 
-### Phase 0 — Planning (current)
+### Phase 0 — Planning
 - Write project documents.
 - Agree on scope, stack, and workflow.
 - **No code, no Git yet.**
@@ -289,14 +333,18 @@ Each phase ends with a build, passing tests, and a review before the next phase 
 - Orders module: placement, order lines, totals, status lifecycle.
 - Inventory rules tied to order events.
 
-### Phase 5 — Payments & Reporting
-- Simulated payments.
+### Phase 5 — Reporting & Staff Role
 - Sales summary reporting.
+- Staff role implementation and account management.
+- Product sorting and reactivation.
+- Customer order cancellation.
+- Customer profile editing.
 
 ### Phase 6 — Hardening
 - Validation review, error handling review, security review.
 - Test coverage improvements.
 - API documentation polish.
+- Docker build verification.
 
 ### Phase 7 — Release
 - Final build and test run.
@@ -312,3 +360,22 @@ Each phase ends with a build, passing tests, and a review before the next phase 
 - No secrets in the repository.
 - A newcomer can read the code and understand each module.
 - Git history is clean, incremental, and reviewed before pushing.
+
+---
+
+## 9. Verification Results
+
+| Check | Result |
+| --- | --- |
+| Backend build | ✅ Pass |
+| Backend tests | ✅ All pass (see refinement report for actual count) |
+| Frontend lint | ✅ Pass |
+| Frontend build | ✅ Pass |
+| Frontend tests | ✅ All pass (see refinement report for actual count) |
+| Migration helper tests | ✅ 46 passed |
+| Docker images build | ✅ Pass |
+| Docker compose config | ✅ Valid |
+| E2E manual checks | ✅ 32/32 pass |
+
+Current batch-by-batch verification counts are recorded in
+`COMMERCECORE_PROFESSIONAL_REFINEMENT_REPORT.txt`.

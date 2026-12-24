@@ -147,6 +147,24 @@ public class AuthEndpointsTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Login_DoesNotLeakDebugHeaders()
+    {
+        var email = AuthTestHelper.UniqueEmail("nodebug");
+        await AuthTestHelper.RegisterAsync(_client, email, AuthTestHelper.CustomerPassword);
+
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest
+        {
+            Email = email,
+            Password = AuthTestHelper.CustomerPassword
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.DoesNotContain(
+            response.Headers.Select(header => header.Key),
+            header => header.StartsWith("X-Debug", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task Login_WrongPassword_ReturnsUnauthorized()
     {
         var email = AuthTestHelper.UniqueEmail("wrong");
@@ -348,6 +366,38 @@ public class AuthEndpointsTests : IClassFixture<ApiFactory>
             new SetPasswordRequest { NewPassword = "AdminSetPassword123" });
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_SetPassword_CannotTargetStaffThroughCustomerEndpoint()
+    {
+        var adminClient = AuthTestHelper.CreateAdminClient(_factory);
+        var email = AuthTestHelper.UniqueEmail("staff-reset");
+
+        var createResponse = await adminClient.PostAsJsonAsync(
+            "/api/v1/admin/customers/staff",
+            new CreateCustomerRequest
+            {
+                Email = email,
+                FirstName = "Staff",
+                LastName = "Member"
+            });
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+        var staff = await createResponse.Content.ReadFromJsonAsync<CustomerResponse>();
+
+        // The customer password endpoint must not affect Staff accounts.
+        var customerEndpointResponse = await adminClient.PostAsJsonAsync(
+            $"/api/v1/admin/customers/{staff!.Id}/set-password",
+            new SetPasswordRequest { NewPassword = "AdminSetPassword123" });
+        Assert.Equal(HttpStatusCode.NotFound, customerEndpointResponse.StatusCode);
+
+        // The dedicated staff endpoint remains the supported path.
+        var staffEndpointResponse = await adminClient.PostAsJsonAsync(
+            $"/api/v1/admin/customers/staff/{staff.Id}/set-password",
+            new SetPasswordRequest { NewPassword = "AdminSetPassword123" });
+        Assert.Equal(HttpStatusCode.OK, staffEndpointResponse.StatusCode);
+
+        Assert.NotNull(await AuthTestHelper.LoginAsync(_client, email, "AdminSetPassword123"));
     }
 
     // ========== Customer isolation ==========

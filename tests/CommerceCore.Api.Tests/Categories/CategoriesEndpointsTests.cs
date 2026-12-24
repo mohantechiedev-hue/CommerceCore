@@ -11,10 +11,12 @@ namespace CommerceCore.Api.Tests.Categories;
 /// </summary>
 public class CategoriesEndpointsTests : IClassFixture<ApiFactory>
 {
+    private readonly ApiFactory _factory;
     private readonly HttpClient _client;
 
     public CategoriesEndpointsTests(ApiFactory factory)
     {
+        _factory = factory;
         // Categories mutations are admin-only, so act as an admin throughout.
         _client = AuthTestHelper.CreateAdminClient(factory);
     }
@@ -176,5 +178,96 @@ public class CategoriesEndpointsTests : IClassFixture<ApiFactory>
         var response = await _client.GetAsync("/api/v1/categories/999999");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetAdmin_ReturnsInactiveCategories_WhilePublicListStaysActiveOnly()
+    {
+        var active = await CreateCategoryAsync();
+        var inactive = await CreateCategoryAsync();
+        var deleteResponse = await _client.DeleteAsync($"/api/v1/categories/{inactive.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+        var adminCategories = await _client.GetFromJsonAsync<List<CategoryResponse>>("/api/v1/categories/admin");
+        var publicCategories = await _client.GetFromJsonAsync<List<CategoryResponse>>("/api/v1/categories");
+
+        Assert.NotNull(adminCategories);
+        Assert.Contains(adminCategories!, category => category.Id == active.Id && category.IsActive);
+        Assert.Contains(adminCategories!, category => category.Id == inactive.Id && !category.IsActive);
+
+        Assert.NotNull(publicCategories);
+        Assert.Contains(publicCategories!, category => category.Id == active.Id);
+        Assert.DoesNotContain(publicCategories!, category => category.Id == inactive.Id);
+    }
+
+    [Fact]
+    public async Task GetAdmin_AsGuest_ReturnsUnauthorized()
+    {
+        using var guest = _factory.CreateClient();
+
+        var response = await guest.GetAsync("/api/v1/categories/admin");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetAdmin_AsCustomer_ReturnsForbidden()
+    {
+        using var customer = AuthTestHelper.CreateCustomerClient(
+            _factory,
+            $"category-viewer-{Guid.NewGuid():N}@test.com");
+
+        var response = await customer.GetAsync("/api/v1/categories/admin");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reactivate_InactiveCategory_RestoresItToPublicList()
+    {
+        var created = await CreateCategoryAsync();
+        var deleteResponse = await _client.DeleteAsync($"/api/v1/categories/{created.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+        var response = await _client.PutAsync($"/api/v1/categories/{created.Id}/reactivate", content: null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var reactivated = await response.Content.ReadFromJsonAsync<CategoryResponse>();
+        Assert.NotNull(reactivated);
+        Assert.Equal(created.Id, reactivated!.Id);
+        Assert.True(reactivated.IsActive);
+
+        var publicCategories = await _client.GetFromJsonAsync<List<CategoryResponse>>("/api/v1/categories");
+        Assert.NotNull(publicCategories);
+        Assert.Contains(publicCategories!, category => category.Id == created.Id);
+    }
+
+    [Fact]
+    public async Task Reactivate_WhenAnActiveCategoryUsesTheName_ReturnsConflict()
+    {
+        var name = UniqueName("SharedName");
+        var first = await CreateCategoryAsync(name);
+        var deleteResponse = await _client.DeleteAsync($"/api/v1/categories/{first.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+        // The filtered unique index only covers active rows, so a new active
+        // category may reuse the old name.
+        await CreateCategoryAsync(name);
+
+        var response = await _client.PutAsync($"/api/v1/categories/{first.Id}/reactivate", content: null);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reactivate_ActiveOrUnknownCategory_ReturnsNotFound()
+    {
+        var active = await CreateCategoryAsync();
+
+        var activeResponse = await _client.PutAsync($"/api/v1/categories/{active.Id}/reactivate", content: null);
+        var unknownResponse = await _client.PutAsync("/api/v1/categories/999999/reactivate", content: null);
+
+        Assert.Equal(HttpStatusCode.NotFound, activeResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknownResponse.StatusCode);
     }
 }

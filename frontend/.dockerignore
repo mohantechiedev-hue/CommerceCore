@@ -1,0 +1,22 @@
+# Dependencies and build output are produced inside the image.
+node_modules/
+dist/
+dist-ssr/
+coverage/
+
+# Local/editor files
+.git/
+.gitignore
+.vscode/
+.idea/
+*.log
+*.local
+*.tsbuildinfo
+
+# Local environment overrides (keep .env.production available for builds).
+.env.local
+.env.*.local
+
+# Docker metadata
+Dockerfile
+.dockerignore

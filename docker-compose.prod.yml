@@ -1,0 +1,165 @@
+# ---------------------------------------------------------------------------
+# CommerceCore - production-oriented Docker Compose stack
+#
+#   Internet -> Caddy (HTTPS, Let's Encrypt)
+#                 /api/*     -> backend:5195
+#                 /health/*  -> backend:5195
+#                 /uploads/* -> backend:5195
+#                 /*         -> frontend:80 (nginx, static SPA)
+#   backend -> sqlserver:1433 (private network only)
+#
+# Differences from docker-compose.yml (the local demo stack):
+#   * SQL Server and the API publish no host ports. Only Caddy is reachable.
+#   * Caddy obtains a real certificate for APP_DOMAIN instead of using its
+#     internal CA.
+#   * A separate network subnet keeps this stack independent of the local one.
+#   * Container logs are rotated so they cannot fill the disk.
+#
+# Usage on the server (from the repository root):
+#   cp .env.production.example .env.production
+#   # edit .env.production, then:
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# Read README.md ("Production deployment") before the first deployment.
+# This file is a starting point, not a substitute for backups, monitoring and
+# a licensed SQL Server edition.
+# ---------------------------------------------------------------------------
+
+name: commercecore-prod
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: commercecore-prod-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      # Express is free to use but limited to 10 GB per database. Set
+      # MSSQL_PID to a licensed edition for a real production workload.
+      MSSQL_PID: "${MSSQL_PID:-Express}"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD must be set in .env.production}"
+      MSSQL_MEMORY_LIMIT_MB: "${MSSQL_MEMORY_LIMIT_MB:-2048}"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - "/opt/mssql-tools18/bin/sqlcmd -S tcp:127.0.0.1,1433 -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null || /opt/mssql-tools/bin/sqlcmd -S tcp:127.0.0.1,1433 -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      - commercecore
+
+  backend:
+    build:
+      context: ./src/CommerceCore.Api
+      dockerfile: Dockerfile
+    container_name: commercecore-prod-backend
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_URLS: "http://+:5195"
+      # Caddy's fixed address on this network. Forwarded headers from any
+      # other address are ignored.
+      ForwardedHeaders__KnownProxies__0: "172.29.0.10"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=CommerceCore;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True;"
+      Jwt__Issuer: "CommerceCore"
+      Jwt__Audience: "CommerceCoreClients"
+      Jwt__Key: "${JWT_SIGNING_KEY:?JWT_SIGNING_KEY must be set in .env.production}"
+      AdminBootstrap__Email: "${ADMIN_BOOTSTRAP_EMAIL:-}"
+      AdminBootstrap__Password: "${ADMIN_BOOTSTRAP_PASSWORD:-}"
+      ProductImages__RootPath: "/app/uploads"
+      DataProtection__KeysPath: "/app/keys"
+      # Structured logs are easier to ship to a log collector.
+      Logging__Console__FormatterName: "json"
+      Logging__Console__FormatterOptions__UseUtcTimestamp: "true"
+    expose:
+      - "5195"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5195/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+    volumes:
+      - product-images:/app/uploads
+      - data-protection-keys:/app/keys
+    logging: *default-logging
+    networks:
+      - commercecore
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: commercecore-prod-frontend
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      - commercecore
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: commercecore-prod-caddy
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      APP_DOMAIN: "${APP_DOMAIN:?APP_DOMAIN must be set in .env.production}"
+      ACME_EMAIL: "${ACME_EMAIL:?ACME_EMAIL must be set in .env.production}"
+    volumes:
+      - ./Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    networks:
+      commercecore:
+        ipv4_address: 172.29.0.10
+
+volumes:
+  mssql-data:
+  caddy-data:
+  caddy-config:
+  product-images:
+  data-protection-keys:
+
+networks:
+  commercecore:
+    driver: bridge
+    ipam:
+      config:
+        # Distinct from the local demo subnet (172.28.0.0/24) so both stacks
+        # can run on the same machine without a network conflict.
+        - subnet: 172.29.0.0/24

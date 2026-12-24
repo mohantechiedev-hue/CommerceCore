@@ -29,7 +29,7 @@ public class OrderService : IOrderService
         _cartService = cartService;
     }
 
-    public async Task<OrderResponse> CreateOrderAsync(int customerId, CancellationToken cancellationToken = default)
+    public async Task<OrderResponse> CreateOrderAsync(int customerId, int? shippingAddressId, CancellationToken cancellationToken = default)
     {
         // 1. Acquire per-customer checkout lock BEFORE reading cart
         var checkoutLock = _checkoutLocks.GetOrAdd(customerId, _ => new SemaphoreSlim(1, 1));
@@ -43,107 +43,126 @@ public class OrderService : IOrderService
                 throw new DuplicateCheckoutException();
             }
 
-            // 2. Begin database transaction
-            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+            // 2. Run the transaction inside EF Core's execution strategy so a
+            // transient SQL Server failure can be retried. EnableRetryOnFailure
+            // refuses user transactions that are not wrapped in this strategy.
+            var strategy = _db.Database.CreateExecutionStrategy();
 
-            try
+            return await strategy.ExecuteAsync(async () =>
             {
-                // 3. Read latest cart state AFTER acquiring lock (never reuse pre-lock cart entity)
-                var cart = await _db.Carts
-                    .Include(c => c.Items)
-                        .ThenInclude(i => i.Product)
-                    .FirstOrDefaultAsync(c => c.CustomerId == customerId, cancellationToken);
+                // A retry starts from scratch: the previous attempt was rolled
+                // back, so no tracked entity state may survive.
+                _db.ChangeTracker.Clear();
 
-                // 4. Throw CartEmptyException if no items
-                if (cart is null || cart.Items.Count == 0)
+                await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+                try
                 {
-                    throw new CartEmptyException();
-                }
+                    // 3. Read latest cart state AFTER acquiring lock (never reuse pre-lock cart entity)
+                    var cart = await _db.Carts
+                        .Include(c => c.Items)
+                            .ThenInclude(i => i.Product)
+                        .FirstOrDefaultAsync(c => c.CustomerId == customerId, cancellationToken);
 
-                // 5. For each cart item, read product data CONSISTENTLY and deduct stock atomically
-                // Process product IDs in ascending order to reduce deadlock risk
-                var orderedItems = cart.Items.OrderBy(i => i.ProductId).ToList();
-                var orderItemsData = new List<(int ProductId, string ProductName, string ProductSku, decimal Price, int Quantity)>();
-
-                foreach (var cartItem in orderedItems)
-                {
-                    // Read product and atomically deduct stock in a single query
-                    var productData = await ReadAndDeductStockAsync(cartItem.ProductId, cartItem.Quantity, cancellationToken);
-
-                    if (productData is null)
+                    // 4. Throw CartEmptyException if no items
+                    if (cart is null || cart.Items.Count == 0)
                     {
-                        throw new KeyNotFoundException($"Product {cartItem.ProductId} not found.");
+                        throw new CartEmptyException();
                     }
 
-                    var (name, sku, price, stockQuantity, isActive, success) = productData.Value;
+                    // 4b. Resolve the shipping address BEFORE touching stock, so a
+                    // missing or unowned address cannot deduct stock. The address
+                    // is snapshotted onto the order below.
+                    var shippingAddress = await ResolveShippingAddressAsync(customerId, shippingAddressId, cancellationToken);
 
-                    // Validate product.IsActive
-                    if (!isActive)
+                    // 5. For each cart item, read product data CONSISTENTLY and deduct stock atomically
+                    // Process product IDs in ascending order to reduce deadlock risk
+                    var orderedItems = cart.Items.OrderBy(i => i.ProductId).ToList();
+                    var orderItemsData = new List<(int ProductId, string ProductName, string ProductSku, decimal Price, int Quantity)>();
+
+                    foreach (var cartItem in orderedItems)
                     {
-                        throw new ProductNotActiveException(cartItem.ProductId);
+                        // Read product and atomically deduct stock in a single query
+                        var productData = await ReadAndDeductStockAsync(cartItem.ProductId, cartItem.Quantity, cancellationToken);
+
+                        if (productData is null)
+                        {
+                            throw new KeyNotFoundException($"Product {cartItem.ProductId} not found.");
+                        }
+
+                        var (name, sku, price, stockQuantity, isActive, success) = productData.Value;
+
+                        // Validate product.IsActive
+                        if (!isActive)
+                        {
+                            throw new ProductNotActiveException(cartItem.ProductId);
+                        }
+
+                        // Check if stock deduction succeeded
+                        if (!success)
+                        {
+                            throw new InsufficientStockException(cartItem.ProductId, cartItem.Quantity, stockQuantity + cartItem.Quantity);
+                        }
+
+                        // Store data for order item creation (using current product.Price at checkout)
+                        orderItemsData.Add((cartItem.ProductId, name, sku, price, cartItem.Quantity));
                     }
 
-                    // Check if stock deduction succeeded
-                    if (!success)
+                    // 6. Create Order entity
+                    var subtotal = orderItemsData.Sum(d => d.Quantity * d.Price);
+                    var order = new Order
                     {
-                        throw new InsufficientStockException(cartItem.ProductId, cartItem.Quantity, stockQuantity + cartItem.Quantity);
-                    }
-
-                    // Store data for order item creation (using current product.Price at checkout)
-                    orderItemsData.Add((cartItem.ProductId, name, sku, price, cartItem.Quantity));
-                }
-
-                // 6. Create Order entity
-                var subtotal = orderItemsData.Sum(d => d.Quantity * d.Price);
-                var order = new Order
-                {
-                    CustomerId = customerId,
-                    Status = OrderStatus.Pending,
-                    Subtotal = subtotal,
-                    CreatedAtUtc = DateTime.UtcNow,
-                    UpdatedAtUtc = DateTime.UtcNow
-                };
-
-                _db.Orders.Add(order);
-
-                // 7. Create OrderItem for each cart item (using data read in step 5)
-                foreach (var data in orderItemsData)
-                {
-                    var orderItem = new OrderItem
-                    {
-                        OrderId = order.Id, // Will be set after SaveChanges, but EF Core handles this via navigation
-                        ProductId = data.ProductId,
-                        ProductName = data.ProductName,
-                        ProductSku = data.ProductSku,
-                        Quantity = data.Quantity,
-                        UnitPrice = data.Price
+                        CustomerId = customerId,
+                        Status = OrderStatus.Pending,
+                        Subtotal = subtotal,
+                        CreatedAtUtc = DateTime.UtcNow,
+                        UpdatedAtUtc = DateTime.UtcNow,
+                        ShippingAddressLabel = shippingAddress.Label,
+                        ShippingStreet = shippingAddress.Street,
+                        ShippingCity = shippingAddress.City,
+                        ShippingState = shippingAddress.State,
+                        ShippingPostalCode = shippingAddress.PostalCode,
+                        ShippingCountry = shippingAddress.Country
                     };
-                    order.Items.Add(orderItem);
+
+                    _db.Orders.Add(order);
+
+                    // 7. Create OrderItem for each cart item (using data read in step 5)
+                    foreach (var data in orderItemsData)
+                    {
+                        var orderItem = new OrderItem
+                        {
+                            OrderId = order.Id, // EF Core assigns the temporary key via the navigation
+                            ProductId = data.ProductId,
+                            ProductName = data.ProductName,
+                            ProductSku = data.ProductSku,
+                            Quantity = data.Quantity,
+                            UnitPrice = data.Price
+                        };
+                        order.Items.Add(orderItem);
+                    }
+
+                    // 8. SaveChangesAsync (creates Order + OrderItems; Products already updated via raw SQL)
+                    await _db.SaveChangesAsync(cancellationToken);
+
+                    // 9. Clear cart using the same DbContext and transaction
+                    await _cartService.ClearCartAsync(customerId, cancellationToken);
+
+                    // 10. Commit transaction
+                    await transaction.CommitAsync(cancellationToken);
+
+                    // 11. Map the tracked order. Items have generated ids after
+                    // SaveChanges, so no post-commit query is needed. Everything
+                    // after the commit stays in memory, which keeps a transient
+                    // retry safe (it only happens when the transaction rolled back).
+                    return MapToOrderResponse(order);
                 }
-
-                // 8. SaveChangesAsync (creates Order + OrderItems; Products already updated via raw SQL)
-                await _db.SaveChangesAsync(cancellationToken);
-
-                // 9. Clear cart using the same DbContext and transaction
-                await _cartService.ClearCartAsync(customerId, cancellationToken);
-
-                // 10. Commit transaction
-                await transaction.CommitAsync(cancellationToken);
-
-                // 11. Reload Order with Items (no need to Include Product - snapshots are on OrderItem)
-                var createdOrder = await _db.Orders
-                    .AsNoTracking()
-                    .Include(o => o.Items)
-                    .FirstAsync(o => o.Id == order.Id, cancellationToken);
-
-                // 12. Return OrderResponse
-                return MapToOrderResponse(createdOrder);
-            }
-            catch
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw;
-            }
+                catch
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    throw;
+                }
+            });
         }
         finally
         {
@@ -192,7 +211,83 @@ public class OrderService : IOrderService
         return order is null ? null : MapToOrderResponse(order);
     }
 
-    public async Task<PagedResponse<OrderResponse>> GetAllOrdersAsync(int page = 1, int pageSize = 20, string? status = null, CancellationToken cancellationToken = default)
+    public async Task<OrderResponse?> CancelOrderAsync(int customerId, int orderId, CancellationToken cancellationToken = default)
+    {
+        const int maxRetries = 2;
+
+        for (int attempt = 0; attempt < maxRetries; attempt++)
+        {
+            var strategy = _db.Database.CreateExecutionStrategy();
+
+            try
+            {
+                return await strategy.ExecuteAsync<OrderResponse?>(async () =>
+                {
+                    _db.ChangeTracker.Clear();
+
+                    await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+                    try
+                    {
+                        // Load Order with Items and Products (for stock restoration)
+                        var order = await _db.Orders
+                            .Include(o => o.Items)
+                                .ThenInclude(i => i.Product)
+                            .FirstOrDefaultAsync(o => o.Id == orderId && o.CustomerId == customerId, cancellationToken);
+
+                        if (order is null)
+                        {
+                            return null;
+                        }
+
+                        // Validate that the order can be cancelled (Pending or Confirmed only)
+                        if (!OrderStatus.IsCancellable(order.Status))
+                        {
+                            throw new InvalidOrderStatusTransitionException(order.Status, OrderStatus.Cancelled);
+                        }
+
+                        // Restore stock for each item
+                        if (OrderStatus.RestoresStockOnCancellation(order.Status))
+                        {
+                            foreach (var item in order.Items)
+                            {
+                                await RestoreStockAsync(item.ProductId, item.Quantity, cancellationToken);
+                            }
+                        }
+
+                        // Update status and timestamp
+                        order.Status = OrderStatus.Cancelled;
+                        order.UpdatedAtUtc = DateTime.UtcNow;
+
+                        // SaveChangesAsync - EF Core includes RowVersion in WHERE clause
+                        await _db.SaveChangesAsync(cancellationToken);
+
+                        await transaction.CommitAsync(cancellationToken);
+
+                        return MapToOrderResponse(order);
+                    }
+                    catch
+                    {
+                        await transaction.RollbackAsync(cancellationToken);
+                        throw;
+                    }
+                });
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _db.ChangeTracker.Clear();
+
+                if (attempt == maxRetries - 1)
+                {
+                    throw new InvalidOperationException("Order was modified concurrently. Please retry.");
+                }
+            }
+        }
+
+        return null; // Should not reach here
+    }
+
+    public async Task<PagedResponse<OrderResponse>> GetAllOrdersAsync(int page = 1, int pageSize = 20, string? status = null, string? search = null, CancellationToken cancellationToken = default)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -203,6 +298,32 @@ public class OrderService : IOrderService
         if (!string.IsNullOrWhiteSpace(status))
         {
             query = query.Where(o => o.Status == status);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            // Order numbers are the numeric order ids. Accept a leading "#"
+            // and surrounding spaces, then match an exact id or a partial
+            // number using parameterised LINQ (never concatenated SQL).
+            var orderNumber = search.Trim();
+            if (orderNumber.StartsWith('#'))
+            {
+                orderNumber = orderNumber[1..].Trim();
+            }
+
+            if (orderNumber.Length == 0)
+            {
+                query = query.Where(_ => false);
+            }
+            else if (int.TryParse(orderNumber, out var exactOrderId))
+            {
+                query = query.Where(o =>
+                    o.Id == exactOrderId || o.Id.ToString().Contains(orderNumber));
+            }
+            else
+            {
+                query = query.Where(o => o.Id.ToString().Contains(orderNumber));
+            }
         }
 
         query = query.Include(o => o.Items);
@@ -246,59 +367,72 @@ public class OrderService : IOrderService
 
         for (int attempt = 0; attempt < maxRetries; attempt++)
         {
-            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+            // Each attempt runs inside EF Core's execution strategy: enabling
+            // transient retries makes user transactions outside the strategy
+            // illegal, and a retry must start from a clean change tracker.
+            var strategy = _db.Database.CreateExecutionStrategy();
 
             try
             {
-                // Load Order with Items and Products (for stock restoration)
-                // EF Core tracks RowVersion for optimistic concurrency
-                var order = await _db.Orders
-                    .Include(o => o.Items)
-                        .ThenInclude(i => i.Product)
-                    .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
-
-                if (order is null)
+                return await strategy.ExecuteAsync<OrderResponse?>(async () =>
                 {
-                    return null;
-                }
+                    _db.ChangeTracker.Clear();
 
-                // Validate transition against the just-loaded Order.Status (latest persisted)
-                if (!IsValidTransition(order.Status, newStatus))
-                {
-                    throw new InvalidOrderStatusTransitionException(order.Status, newStatus);
-                }
+                    await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
-                // If cancelling from Pending or Confirmed, restore stock
-                if (newStatus == OrderStatus.Cancelled && OrderStatus.RestoresStockOnCancellation(order.Status))
-                {
-                    foreach (var item in order.Items)
+                    try
                     {
-                        await RestoreStockAsync(item.ProductId, item.Quantity, cancellationToken);
+                        // Load Order with Items and Products (for stock restoration)
+                        // EF Core tracks RowVersion for optimistic concurrency
+                        var order = await _db.Orders
+                            .Include(o => o.Items)
+                                .ThenInclude(i => i.Product)
+                            .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+
+                        if (order is null)
+                        {
+                            return null;
+                        }
+
+                        // Validate transition against the just-loaded Order.Status (latest persisted)
+                        if (!IsValidTransition(order.Status, newStatus))
+                        {
+                            throw new InvalidOrderStatusTransitionException(order.Status, newStatus);
+                        }
+
+                        // If cancelling from Pending or Confirmed, restore stock
+                        if (newStatus == OrderStatus.Cancelled && OrderStatus.RestoresStockOnCancellation(order.Status))
+                        {
+                            foreach (var item in order.Items)
+                            {
+                                await RestoreStockAsync(item.ProductId, item.Quantity, cancellationToken);
+                            }
+                        }
+
+                        // Update status and timestamp
+                        order.Status = newStatus;
+                        order.UpdatedAtUtc = DateTime.UtcNow;
+
+                        // SaveChangesAsync - EF Core includes RowVersion in WHERE clause
+                        await _db.SaveChangesAsync(cancellationToken);
+
+                        await transaction.CommitAsync(cancellationToken);
+
+                        // Map the tracked order (items are already loaded), so a
+                        // failure after the commit cannot replay the transaction.
+                        return MapToOrderResponse(order);
                     }
-                }
-
-                // Update status and timestamp
-                order.Status = newStatus;
-                order.UpdatedAtUtc = DateTime.UtcNow;
-
-                // SaveChangesAsync - EF Core includes RowVersion in WHERE clause
-                await _db.SaveChangesAsync(cancellationToken);
-
-                await transaction.CommitAsync(cancellationToken);
-
-                // Reload and return
-                var updatedOrder = await _db.Orders
-                    .AsNoTracking()
-                    .Include(o => o.Items)
-                    .FirstAsync(o => o.Id == orderId, cancellationToken);
-
-                return MapToOrderResponse(updatedOrder);
+                    catch
+                    {
+                        await transaction.RollbackAsync(cancellationToken);
+                        throw;
+                    }
+                });
             }
             catch (DbUpdateConcurrencyException)
             {
-                await transaction.RollbackAsync(cancellationToken);
-
-                // Detach all tracked entities to start fresh on retry
+                // Optimistic concurrency is not transient: leave the retry to
+                // this loop, which reloads and re-validates the transition.
                 _db.ChangeTracker.Clear();
 
                 if (attempt == maxRetries - 1)
@@ -307,17 +441,73 @@ public class OrderService : IOrderService
                 }
                 // Retry loop will reload and re-validate
             }
-            catch
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw;
-            }
         }
 
         return null; // Should not reach here
     }
 
     // ========== Private Helpers ==========
+
+    /// <summary>
+    /// Resolves the address to snapshot onto the order.
+    /// <para>
+    /// Rules (always scoped to the authenticated customer):
+    /// 1. An explicit id must exist AND belong to the customer.
+    /// 2. Otherwise the default address is used.
+    /// 3. Otherwise the customer's only address is used.
+    /// 4. Otherwise checkout is rejected with a clear error.
+    /// </para>
+    /// </summary>
+    private async Task<Address> ResolveShippingAddressAsync(
+        int customerId,
+        int? shippingAddressId,
+        CancellationToken cancellationToken)
+    {
+        if (shippingAddressId.HasValue)
+        {
+            var selected = await _db.Addresses
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    a => a.Id == shippingAddressId.Value && a.CustomerId == customerId,
+                    cancellationToken);
+
+            if (selected is null)
+            {
+                // Same response whether the address is missing or belongs to
+                // another customer: never confirm which one it is.
+                throw new AddressNotFoundException();
+            }
+
+            return selected;
+        }
+
+        var addresses = await _db.Addresses
+            .AsNoTracking()
+            .Where(a => a.CustomerId == customerId)
+            .OrderByDescending(a => a.IsDefault)
+            .ThenBy(a => a.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+
+        if (addresses.Count == 0)
+        {
+            throw new AddressRequiredException();
+        }
+
+        var defaultAddress = addresses.FirstOrDefault(a => a.IsDefault);
+        if (defaultAddress is not null)
+        {
+            return defaultAddress;
+        }
+
+        if (addresses.Count == 1)
+        {
+            return addresses[0];
+        }
+
+        // Several addresses but no default: require the customer to pick one
+        // instead of guessing on their behalf.
+        throw new AddressRequiredException("Please select a delivery address before placing your order.");
+    }
 
     /// <summary>
     /// Reads product data and atomically deducts stock in a single query.
@@ -419,7 +609,30 @@ public class OrderService : IOrderService
                 })
                 .ToList() ?? [],
             CreatedAtUtc = order.CreatedAtUtc,
-            UpdatedAtUtc = order.UpdatedAtUtc
+            UpdatedAtUtc = order.UpdatedAtUtc,
+            ShippingAddress = MapShippingAddress(order)
+        };
+    }
+
+    /// <summary>
+    /// Builds the address snapshot DTO, or null for historical orders that
+    /// predate address snapshots.
+    /// </summary>
+    private static OrderAddressResponse? MapShippingAddress(Order order)
+    {
+        if (order.ShippingStreet is null)
+        {
+            return null;
+        }
+
+        return new OrderAddressResponse
+        {
+            Label = order.ShippingAddressLabel ?? string.Empty,
+            Street = order.ShippingStreet,
+            City = order.ShippingCity ?? string.Empty,
+            State = order.ShippingState ?? string.Empty,
+            PostalCode = order.ShippingPostalCode ?? string.Empty,
+            Country = order.ShippingCountry ?? string.Empty
         };
     }
 }

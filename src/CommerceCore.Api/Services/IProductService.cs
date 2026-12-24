@@ -13,6 +13,24 @@ public interface IProductService
         int? categoryId = null,
         decimal? minPrice = null,
         decimal? maxPrice = null,
+        string? sortBy = null,
+        string? sortOrder = null,
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Paged product list for staff/admin screens. Unlike the public list this
+    /// can include inactive products and filter by active status.
+    /// </summary>
+    Task<PagedResponse<ProductResponse>> GetAllAdminAsync(
+        string? search = null,
+        int? categoryId = null,
+        decimal? minPrice = null,
+        decimal? maxPrice = null,
+        string? sortBy = null,
+        string? sortOrder = null,
+        bool? isActive = null,
         int page = 1,
         int pageSize = 20,
         CancellationToken cancellationToken = default);
@@ -24,6 +42,8 @@ public interface IProductService
     Task<ProductResponse?> UpdateAsync(int id, UpdateProductRequest request, CancellationToken cancellationToken = default);
 
     Task<bool> DeactivateAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<bool> ReactivateAsync(int id, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

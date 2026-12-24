@@ -2,8 +2,9 @@
 
 How we use Git and GitHub on this project.
 
-**Current status: Git has NOT been initialised and GitHub has NOT been connected.**
-Nothing in this document happens until you explicitly ask for it.
+**Current status:** This checkout is on the `main` branch and tracks the
+configured `origin` remote. GitHub updates still require explicit user approval;
+this document does not authorize staging, committing or pushing.
 
 ---
 
@@ -20,66 +21,52 @@ These are non-negotiable:
 
 ---
 
-## 2. Git Initialisation (only when approved)
+## 2. Repository Status
 
-When the user says it is time:
+This checkout is already initialised. Do not run `git init` or replace the
+branch setup as part of normal work.
+
+Current state:
+
+- Branch: `main`
+- Remote: `origin`
+- Upstream: `origin/main`
+
+Verify the state before making changes:
 
 ```bash
-# 1. Confirm you are in the project root
-pwd
+git status --short --branch
+git branch --show-current
+git remote -v
+```
 
-# 2. Initialise the repository
-git init
+Check your Git identity is configured (once per machine; never commit your
+personal identity configuration):
 
-# 3. Set the default branch name to main
-git branch -M main
-
-# 4. Check your identity is configured
+```bash
 git config user.name
 git config user.email
 ```
 
-If the identity is missing, set it (once, per machine):
-
-```bash
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
-```
-
-Verify the result:
-
-```bash
-git status
-```
-
-Expected: a repository on branch `main` with untracked project files and **nothing committed yet**.
+If the identity is missing, set it locally or globally using your own details.
 
 ---
 
-## 3. GitHub Remote Configuration (only when approved)
+## 3. GitHub Remote
 
-1. Create an **empty** repository on GitHub (no README, no `.gitignore`, no licence — we already have files).
-2. Add the remote:
+The `origin` remote is already configured and `main` tracks `origin/main`.
+Never add, replace or remove a remote without explicit user approval.
 
-```bash
-git remote add origin https://github.com/<your-username>/CommerceCore.git
-```
-
-3. Verify it:
+Verify the configured remote:
 
 ```bash
 git remote -v
 ```
 
-4. First push (only after the user approves the commit *and* the push):
-
-```bash
-git push -u origin main
-```
-
 Notes:
-- Prefer **HTTPS with a personal access token** or **SSH keys**. Never paste tokens into a file.
+- Prefer **HTTPS with a personal access token** or **SSH keys**. Never paste tokens into a file or command history.
 - If authentication fails, stop and ask the user — do not retry in a loop.
+- Pushing still requires the explicit approval described in Sections 1 and 6.
 
 ---
 
@@ -130,7 +117,8 @@ git add AGENTS.md
 git add src/CommerceCore.Api/Program.cs
 ```
 
-Avoid `git add .` and `git add -A`. If you must add a whole folder, check `git status` first and confirm nothing sensitive is included.
+Stage each proposed file by explicit path. Do not use `git add .`, `git add -A`,
+or directory-wide staging. Check `git status` before and after staging.
 
 ### Step 3 — Review exactly what is staged
 ```bash

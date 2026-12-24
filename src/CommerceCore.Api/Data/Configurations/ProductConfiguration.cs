@@ -38,6 +38,10 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.CategoryId)
             .IsRequired();
 
+        // Generated file name only (GUID + extension). Null means no image.
+        builder.Property(p => p.ImageFileName)
+            .HasMaxLength(260);
+
         builder.Property(p => p.IsActive)
             .IsRequired()
             .HasDefaultValue(true);

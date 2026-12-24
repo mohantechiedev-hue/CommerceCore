@@ -8,22 +8,64 @@ namespace CommerceCore.Api.Services;
 
 /// <summary>
 /// Product business rules: active-only reads, unique SKU, price/stock validation,
-/// category association, and soft deactivation. Data access goes through <see cref="AppDbContext"/>.
+/// category association, soft deactivation, and reactivation. Data access goes through <see cref="AppDbContext"/>.
 /// </summary>
 public class ProductService : IProductService
 {
     private readonly AppDbContext _db;
+    private readonly ProductImageStorageOptions _imageStorageOptions;
 
-    public ProductService(AppDbContext db)
+    public ProductService(AppDbContext db, Microsoft.Extensions.Options.IOptions<ProductImageStorageOptions> imageStorageOptions)
     {
         _db = db;
+        _imageStorageOptions = imageStorageOptions.Value;
     }
 
-    public async Task<PagedResponse<ProductResponse>> GetAllAsync(
+    public Task<PagedResponse<ProductResponse>> GetAllAsync(
         string? search,
         int? categoryId,
         decimal? minPrice,
         decimal? maxPrice,
+        string? sortBy,
+        string? sortOrder,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
+    {
+        // The public catalogue only ever sees active products.
+        return GetPagedAsync(
+            onlyActive: true,
+            isActive: null,
+            search, categoryId, minPrice, maxPrice, sortBy, sortOrder, page, pageSize, cancellationToken);
+    }
+
+    public Task<PagedResponse<ProductResponse>> GetAllAdminAsync(
+        string? search,
+        int? categoryId,
+        decimal? minPrice,
+        decimal? maxPrice,
+        string? sortBy,
+        string? sortOrder,
+        bool? isActive,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
+    {
+        return GetPagedAsync(
+            onlyActive: false,
+            isActive,
+            search, categoryId, minPrice, maxPrice, sortBy, sortOrder, page, pageSize, cancellationToken);
+    }
+
+    private async Task<PagedResponse<ProductResponse>> GetPagedAsync(
+        bool onlyActive,
+        bool? isActive,
+        string? search,
+        int? categoryId,
+        decimal? minPrice,
+        decimal? maxPrice,
+        string? sortBy,
+        string? sortOrder,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
@@ -34,8 +76,16 @@ public class ProductService : IProductService
 
         // Build the base query without Include first, then add Include at the end
         var query = _db.Products
-            .AsNoTracking()
-            .Where(p => p.IsActive);
+            .AsNoTracking();
+
+        if (onlyActive)
+        {
+            query = query.Where(p => p.IsActive);
+        }
+        else if (isActive.HasValue)
+        {
+            query = query.Where(p => p.IsActive == isActive.Value);
+        }
 
         // Search across Name, Description, and SKU (case-insensitive)
         if (!string.IsNullOrWhiteSpace(search))
@@ -64,14 +114,16 @@ public class ProductService : IProductService
             query = query.Where(p => p.Price <= maxPrice.Value);
         }
 
+        // Apply sorting
+        query = ApplySorting(query, sortBy, sortOrder);
+
         var totalCount = await query.CountAsync(cancellationToken);
 
         var items = await query
-            .OrderBy(p => p.Name)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Include(p => p.Category)
-            .Select(p => ToResponse(p))
+            .Select(p => ToResponse(p, _imageStorageOptions.PublicBaseUrl))
             .ToListAsync(cancellationToken);
 
         return new PagedResponse<ProductResponse>
@@ -83,6 +135,29 @@ public class ProductService : IProductService
         };
     }
 
+    private static IQueryable<Product> ApplySorting(IQueryable<Product> query, string? sortBy, string? sortOrder)
+    {
+        var isDescending = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
+
+        // Validate sortBy against allowed fields to prevent injection
+        var sortField = sortBy?.ToLowerInvariant() switch
+        {
+            "name" => nameof(Product.Name),
+            "price" => nameof(Product.Price),
+            "createdatutc" or "created" or "newest" => nameof(Product.CreatedAtUtc),
+            _ => nameof(Product.Name) // Default: name ascending
+        };
+
+        // Use dynamic ordering via EF Core's OrderBy/OrderByDescending
+        // Since we're using a switch on known field names, this is safe
+        return sortField switch
+        {
+            nameof(Product.Price) => isDescending ? query.OrderByDescending(p => p.Price) : query.OrderBy(p => p.Price),
+            nameof(Product.CreatedAtUtc) => isDescending ? query.OrderByDescending(p => p.CreatedAtUtc) : query.OrderBy(p => p.CreatedAtUtc),
+            _ => isDescending ? query.OrderByDescending(p => p.Name) : query.OrderBy(p => p.Name)
+        };
+    }
+
     public async Task<ProductResponse?> GetByIdAsync(int id, CancellationToken cancellationToken)
     {
         var product = await _db.Products
@@ -90,7 +165,7 @@ public class ProductService : IProductService
             .Include(p => p.Category)
             .FirstOrDefaultAsync(p => p.Id == id && p.IsActive, cancellationToken);
 
-        return product is null ? null : ToResponse(product);
+        return product is null ? null : ToResponse(product, _imageStorageOptions.PublicBaseUrl);
     }
 
     public async Task<ProductResponse> CreateAsync(CreateProductRequest request, CancellationToken cancellationToken)
@@ -131,7 +206,7 @@ public class ProductService : IProductService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
         {
             // The filtered unique index is the final guard. Two concurrent
             // requests can both pass the check above; the database rejects
@@ -145,7 +220,7 @@ public class ProductService : IProductService
             .Include(p => p.Category)
             .FirstAsync(p => p.Id == product.Id, cancellationToken);
 
-        return ToResponse(created);
+        return ToResponse(created, _imageStorageOptions.PublicBaseUrl);
     }
 
     public async Task<ProductResponse?> UpdateAsync(int id, UpdateProductRequest request, CancellationToken cancellationToken)
@@ -212,7 +287,7 @@ public class ProductService : IProductService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
         {
             throw new DuplicateProductSkuException(product.Sku);
         }
@@ -223,7 +298,7 @@ public class ProductService : IProductService
             .Include(p => p.Category)
             .FirstAsync(p => p.Id == product.Id, cancellationToken);
 
-        return ToResponse(updated);
+        return ToResponse(updated, _imageStorageOptions.PublicBaseUrl);
     }
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken cancellationToken)
@@ -241,6 +316,37 @@ public class ProductService : IProductService
         return true;
     }
 
+    public async Task<bool> ReactivateAsync(int id, CancellationToken cancellationToken)
+    {
+        var product = await _db.Products
+            .FirstOrDefaultAsync(p => p.Id == id && !p.IsActive, cancellationToken);
+
+        if (product is null)
+        {
+            return false;
+        }
+
+        // Validate that the category still exists and is active
+        var category = await _db.Categories
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == product.CategoryId && c.IsActive, cancellationToken);
+
+        if (category is null)
+        {
+            throw new ArgumentException($"Category {product.CategoryId} does not exist or is inactive. Cannot reactivate product.", nameof(id));
+        }
+
+        // Check for SKU conflict with other active products
+        if (await SkuExistsAsync(product.Sku, excludeId: id, cancellationToken))
+        {
+            throw new DuplicateProductSkuException(product.Sku);
+        }
+
+        product.IsActive = true;
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     private Task<bool> SkuExistsAsync(string sku, int? excludeId, CancellationToken cancellationToken)
     {
         return excludeId is null
@@ -253,7 +359,7 @@ public class ProductService : IProductService
         return string.IsNullOrWhiteSpace(description) ? null : description.Trim();
     }
 
-    private static ProductResponse ToResponse(Product product)
+    private static ProductResponse ToResponse(Product product, string publicBaseUrl)
     {
         return new ProductResponse
         {
@@ -265,6 +371,9 @@ public class ProductService : IProductService
             StockQuantity = product.StockQuantity,
             CategoryId = product.CategoryId,
             CategoryName = product.Category?.Name ?? string.Empty,
+            ImageUrl = product.ImageFileName is null
+                ? null
+                : $"{publicBaseUrl.TrimEnd('/')}/{product.ImageFileName}",
             IsActive = product.IsActive,
             CreatedAtUtc = product.CreatedAtUtc
         };

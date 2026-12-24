@@ -1,0 +1,187 @@
+name: Deployment Readiness Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target deployment environment to check readiness for'
+        type: choice
+        options:
+          - staging
+          - production
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  readiness-check:
+    name: Readiness Check for ${{ github.event.inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: ${{ github.event.inputs.environment }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Display workflow purpose
+        run: |
+          echo "=== CommerceCore Deployment Readiness Check ==="
+          echo "This workflow performs READINESS CHECKS ONLY."
+          echo "It does NOT build images, push to registries, connect to servers,"
+          echo "or execute any deployment actions."
+          echo ""
+          echo "Target environment: ${{ github.event.inputs.environment }}"
+          echo "Triggered by: ${{ github.actor }}"
+          echo "Commit: ${{ github.sha }}"
+          echo ""
+
+      - name: Verify required repository structure
+        run: |
+          echo "Checking repository structure..."
+          REQUIRED_FILES=(
+            "docker-compose.yml"
+            "Caddyfile"
+            "src/CommerceCore.Api/Dockerfile"
+            "frontend/Dockerfile"
+            "frontend/nginx.conf"
+            "scripts/Apply-DockerMigrations.ps1"
+            "scripts/tests/Apply-DockerMigrations.Tests.ps1"
+          )
+          MISSING=()
+          for file in "${REQUIRED_FILES[@]}"; do
+            if [[ ! -f "$file" ]]; then
+              MISSING+=("$file")
+            fi
+          done
+          if [[ ${#MISSING[@]} -gt 0 ]]; then
+            echo "::error::Missing required files: ${MISSING[*]}"
+            exit 1
+          fi
+          echo "All required files present."
+
+      - name: Generate disposable Compose validation values
+        run: |
+          # Compose only validates interpolation here; no database or API starts.
+          echo "MSSQL_SA_PASSWORD=Ci-$(openssl rand -hex 16)-Aa1!" >> "$GITHUB_ENV"
+          echo "JWT_SIGNING_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "ADMIN_BOOTSTRAP_EMAIL=" >> "$GITHUB_ENV"
+          echo "ADMIN_BOOTSTRAP_PASSWORD=" >> "$GITHUB_ENV"
+
+      - name: Validate Docker Compose configuration
+        run: |
+          echo "Validating docker-compose.yml syntax and interpolation..."
+          docker compose --profile core config --quiet
+          echo "Docker Compose configuration is valid."
+
+      - name: Check Dockerfile presence (backend)
+        run: |
+          echo "Checking backend Dockerfile presence..."
+          if [[ ! -f src/CommerceCore.Api/Dockerfile ]]; then
+            echo "::error::src/CommerceCore.Api/Dockerfile not found"
+            exit 1
+          fi
+          echo "Backend Dockerfile present."
+
+      - name: Check Dockerfile presence (frontend)
+        run: |
+          echo "Checking frontend Dockerfile presence..."
+          if [[ ! -f frontend/Dockerfile ]]; then
+            echo "::error::frontend/Dockerfile not found"
+            exit 1
+          fi
+          echo "Frontend Dockerfile present."
+
+      - name: Check migration helper scripts present
+        run: |
+          echo "Checking migration helper scripts..."
+          if [[ ! -f scripts/Apply-DockerMigrations.ps1 ]]; then
+            echo "::error::scripts/Apply-DockerMigrations.ps1 not found"
+            exit 1
+          fi
+          if [[ ! -f scripts/tests/Apply-DockerMigrations.Tests.ps1 ]]; then
+            echo "::error::scripts/tests/Apply-DockerMigrations.Tests.ps1 not found"
+            exit 1
+          fi
+          echo "Migration helper scripts present."
+
+      - name: Document required infrastructure for actual deployment
+        run: |
+          echo ""
+          echo "=== INFRASTRUCTURE REQUIRED FOR ACTUAL DEPLOYMENT ==="
+          echo ""
+          echo "This readiness check does not perform deployment."
+          echo "To implement actual deployment, the following must be configured:"
+          echo ""
+          echo "1. CONTAINER REGISTRY"
+          echo "   - Registry URL (e.g., ghcr.io, docker.io, your-registry.example.com)"
+          echo "   - Authentication credentials (username/password or token)"
+          echo "   - Repository permissions for pushing images"
+          echo ""
+          echo "2. DEPLOYMENT TARGET"
+          echo "   - Target server(s) or Kubernetes cluster"
+          echo "   - SSH access or Kubernetes credentials"
+          echo "   - Docker and Docker Compose installed on target (if using Compose)"
+          echo "   - Or kubectl/helm configured for Kubernetes"
+          echo ""
+          echo "3. GITHUB SECRETS (per environment: staging, production)"
+          echo "   Required for any deployment implementation:"
+          echo "   - REGISTRY_URL"
+          echo "   - REGISTRY_USERNAME"
+          echo "   - REGISTRY_PASSWORD"
+          echo "   - DEPLOY_HOST (for SSH) OR KUBECONFIG/KUBE_CONTEXT (for Kubernetes)"
+          echo "   - DEPLOY_USER (for SSH)"
+          echo "   - DEPLOY_SSH_KEY (for SSH) OR cloud provider credentials"
+          echo ""
+          echo "   Application secrets (environment-specific):"
+          echo "   - MSSQL_SA_PASSWORD (strong, unique per environment)"
+          echo "   - JWT_SIGNING_KEY (min 32 bytes, unique per environment)"
+          echo "   - ADMIN_BOOTSTRAP_EMAIL / ADMIN_BOOTSTRAP_PASSWORD (optional, both or neither)"
+          echo "   - SQLSERVER_HOST_PORT, BACKEND_HOST_PORT, HTTP_PORT, HTTPS_PORT (optional overrides)"
+          echo ""
+          echo "4. TLS / DOMAIN CONFIGURATION"
+          echo "   - Domain name(s) pointing to deployment target"
+          echo "   - TLS certificates (Let's Encrypt via Caddy, or custom certificates)"
+          echo "   - Caddy configuration updated for production domains"
+          echo ""
+          echo "5. DATABASE"
+          echo "   - Production SQL Server instance (not the development container)"
+          echo "   - Network connectivity from deployment target to database"
+          echo "   - Firewall rules allowing application server -> database"
+          echo ""
+          echo "6. DEPLOYMENT STRATEGY (to be implemented)"
+          echo "   - Blue/green, rolling update, or recreate strategy"
+          echo "   - Health checks and readiness probes"
+          echo "   - Rollback procedure on failure"
+          echo "   - Database migration execution (scripts/Apply-DockerMigrations.ps1 on host)"
+          echo "   - Zero-downtime considerations"
+          echo ""
+          echo "7. MONITORING & ALERTING (recommended)"
+          echo "   - Log aggregation (ELK, Loki, etc.)"
+          echo "   - Metrics collection (Prometheus, Datadog, etc.)"
+          echo "   - Uptime monitoring"
+          echo "   - Alerting on health check failures"
+          echo ""
+          echo "=== END INFRASTRUCTURE REQUIREMENTS ==="
+
+      - name: Readiness check summary
+        run: |
+          echo ""
+          echo "=== READINESS CHECK RESULT ==="
+          echo "Environment: ${{ github.event.inputs.environment }}"
+          echo "Repository structure: OK"
+          echo "Docker Compose config: VALID"
+          echo "Backend Dockerfile: PRESENT"
+          echo "Frontend Dockerfile: PRESENT"
+          echo "Migration helper scripts: PRESENT"
+          echo ""
+          echo "STATUS: READINESS CHECKS PASSED"
+          echo ""
+          echo "NOTE: This workflow only validates that the repository contains"
+          echo "the necessary files and configuration for a future deployment."
+          echo "It does NOT deploy anything. Actual deployment requires the"
+          echo "infrastructure and secrets documented above to be implemented."
+          echo ""
+          echo "Next step: Implement deployment automation in a subsequent phase"
+          echo "using the documented infrastructure requirements."

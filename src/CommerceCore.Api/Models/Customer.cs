@@ -27,7 +27,7 @@ public class Customer
     public string? PasswordHash { get; set; }
 
     /// <summary>
-    /// Authorization role: "Customer" or "Admin".
+    /// Authorization role: "Customer", "Staff" or "Admin".
     /// Public registration always writes "Customer"; only trusted code
     /// (an administrator or a database operator) may change it.
     /// </summary>
@@ -37,6 +37,8 @@ public class Customer
 
     public DateTime CreatedAtUtc { get; set; }
 
-    // Navigation property
+    // Navigation properties
     public ICollection<Address> Addresses { get; set; } = new List<Address>();
+
+    public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 }

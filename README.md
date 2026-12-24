@@ -515,7 +515,14 @@ Environment variables use `__` for nesting (for example
 | `RateLimiting:AuthWindowSeconds` | `60` | Auth window |
 | `RateLimiting:GeneralPermitLimit` | `100` | General requests per window |
 | `RateLimiting:GeneralWindowSeconds` | `60` | General window |
-| `ProductImages:RootPath` | `uploads` | Relative to the content root, or absolute |
+| `ProductImages:RootPath` | `uploads` | Relative to the content root, or absolute; local storage is the default |
+| `ProductImages:StorageMode` | `Local` | `Local`, `R2`, or `B2`; B2 uses private S3-compatible storage and signed GET URLs |
+| `ProductImages:B2Endpoint` | — | Backblaze B2 S3 endpoint; supplied through environment configuration when B2 is enabled |
+| `ProductImages:B2BucketName` | — | Private B2 bucket name |
+| `ProductImages:B2AccessKeyId` / `B2SecretAccessKey` | — | B2 credentials; never commit or log them |
+| `ProductImages:B2Region` | `us-west-004` | Backblaze B2 S3 region |
+| `ProductImages:B2UrlExpiryMinutes` | `15` | Signed image URL lifetime, limited to 1–60 minutes |
+| `ProductImages:B2KeyPrefix` | `products` | Required product object prefix |
 | `ForwardedHeaders:KnownProxies:0` | none | Only the trusted proxy may set `X-Forwarded-*` |
 | `AdminBootstrap:Email` | empty | Optional first admin |
 | `AdminBootstrap:Password` | empty | Optional first admin |

@@ -14,11 +14,16 @@ public class ProductService : IProductService
 {
     private readonly AppDbContext _db;
     private readonly ProductImageStorageOptions _imageStorageOptions;
+    private readonly IProductImageStorage _imageStorage;
 
-    public ProductService(AppDbContext db, Microsoft.Extensions.Options.IOptions<ProductImageStorageOptions> imageStorageOptions)
+    public ProductService(
+        AppDbContext db,
+        Microsoft.Extensions.Options.IOptions<ProductImageStorageOptions> imageStorageOptions,
+        IProductImageStorage imageStorage)
     {
         _db = db;
         _imageStorageOptions = imageStorageOptions.Value;
+        _imageStorage = imageStorage;
     }
 
     public Task<PagedResponse<ProductResponse>> GetAllAsync(
@@ -119,12 +124,13 @@ public class ProductService : IProductService
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        var items = await query
+        var products = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Include(p => p.Category)
-            .Select(p => ToResponse(p, _imageStorageOptions.PublicBaseUrl))
             .ToListAsync(cancellationToken);
+
+        var items = products.Select(ToResponse).ToList();
 
         return new PagedResponse<ProductResponse>
         {
@@ -165,7 +171,7 @@ public class ProductService : IProductService
             .Include(p => p.Category)
             .FirstOrDefaultAsync(p => p.Id == id && p.IsActive, cancellationToken);
 
-        return product is null ? null : ToResponse(product, _imageStorageOptions.PublicBaseUrl);
+        return product is null ? null : ToResponse(product);
     }
 
     public async Task<ProductResponse> CreateAsync(CreateProductRequest request, CancellationToken cancellationToken)
@@ -220,7 +226,7 @@ public class ProductService : IProductService
             .Include(p => p.Category)
             .FirstAsync(p => p.Id == product.Id, cancellationToken);
 
-        return ToResponse(created, _imageStorageOptions.PublicBaseUrl);
+        return ToResponse(created);
     }
 
     public async Task<ProductResponse?> UpdateAsync(int id, UpdateProductRequest request, CancellationToken cancellationToken)
@@ -298,7 +304,7 @@ public class ProductService : IProductService
             .Include(p => p.Category)
             .FirstAsync(p => p.Id == product.Id, cancellationToken);
 
-        return ToResponse(updated, _imageStorageOptions.PublicBaseUrl);
+        return ToResponse(updated);
     }
 
     public async Task<bool> DeactivateAsync(int id, CancellationToken cancellationToken)
@@ -359,7 +365,7 @@ public class ProductService : IProductService
         return string.IsNullOrWhiteSpace(description) ? null : description.Trim();
     }
 
-    private static ProductResponse ToResponse(Product product, string publicBaseUrl)
+    private ProductResponse ToResponse(Product product)
     {
         return new ProductResponse
         {
@@ -371,9 +377,7 @@ public class ProductService : IProductService
             StockQuantity = product.StockQuantity,
             CategoryId = product.CategoryId,
             CategoryName = product.Category?.Name ?? string.Empty,
-            ImageUrl = product.ImageFileName is null
-                ? null
-                : $"{publicBaseUrl.TrimEnd('/')}/{product.ImageFileName}",
+            ImageUrl = product.ImageFileName is null ? null : _imageStorage.GetPublicUrl(product.ImageFileName),
             IsActive = product.IsActive,
             CreatedAtUtc = product.CreatedAtUtc
         };

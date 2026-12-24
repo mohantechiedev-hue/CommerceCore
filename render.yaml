@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: commercecore-api
+    runtime: docker
+    rootDir: src/CommerceCore.Api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health/live
+    autoDeploy: false
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Jwt__Key
+        sync: false
+      - key: ForwardedHeaders__KnownProxies__0
+        sync: false
+      - key: ProductImages__StorageMode
+        value: B2
+      - key: ProductImages__B2Endpoint
+        sync: false
+      - key: ProductImages__B2BucketName
+        sync: false
+      - key: ProductImages__B2AccessKeyId
+        sync: false
+      - key: ProductImages__B2SecretAccessKey
+        sync: false
+      - key: ProductImages__B2Region
+        value: us-west-004
+      - key: ProductImages__B2UrlExpiryMinutes
+        value: "15"
+      - key: ProductImages__B2KeyPrefix
+        value: products
+      - key: AdminBootstrap__Email
+        sync: false
+      - key: AdminBootstrap__Password
+        sync: false

@@ -184,6 +184,11 @@ builder.Services.AddScoped<IProductImageStorage>(services =>
         return services.GetRequiredService<R2ProductImageStorage>();
     }
 
+    if (options.StorageMode.Equals("B2", StringComparison.OrdinalIgnoreCase))
+    {
+        return services.GetRequiredService<B2ProductImageStorage>();
+    }
+
     return services.GetRequiredService<LocalProductImageStorage>();
 });
 builder.Services.AddScoped<ICustomerService, CustomerService>();
@@ -233,7 +238,31 @@ if (imageStorageOptions.StorageMode.Equals("R2", StringComparison.OrdinalIgnoreC
             MaxErrorRetry = 2
         }));
     builder.Services.AddScoped<R2ProductImageStorage>();
-builder.Services.AddSingleton<IR2ObjectClient, AmazonR2ObjectClient>();
+    builder.Services.AddSingleton<IR2ObjectClient, AmazonR2ObjectClient>();
+}
+else if (imageStorageOptions.StorageMode.Equals("B2", StringComparison.OrdinalIgnoreCase))
+{
+    if (string.IsNullOrWhiteSpace(imageStorageOptions.B2Endpoint) ||
+        string.IsNullOrWhiteSpace(imageStorageOptions.B2BucketName) ||
+        string.IsNullOrWhiteSpace(imageStorageOptions.B2AccessKeyId) ||
+        string.IsNullOrWhiteSpace(imageStorageOptions.B2SecretAccessKey) ||
+        imageStorageOptions.B2UrlExpiryMinutes is < 1 or > 60)
+    {
+        throw new InvalidOperationException("B2 image storage requires endpoint, bucket, credentials and an expiry between 1 and 60 minutes.");
+    }
+
+    builder.Services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(
+        new BasicAWSCredentials(imageStorageOptions.B2AccessKeyId, imageStorageOptions.B2SecretAccessKey),
+        new AmazonS3Config
+        {
+            ServiceURL = imageStorageOptions.B2Endpoint,
+            AuthenticationRegion = imageStorageOptions.B2Region,
+            ForcePathStyle = true,
+            RetryMode = RequestRetryMode.Standard,
+            MaxErrorRetry = 2
+        }));
+    builder.Services.AddSingleton<IB2ObjectClient, AmazonB2ObjectClient>();
+    builder.Services.AddScoped<B2ProductImageStorage>();
 }
 builder.Services.Configure<ClientIpOptions>(builder.Configuration.GetSection(ClientIpOptions.SectionName));
 

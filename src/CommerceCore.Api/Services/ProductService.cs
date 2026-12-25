@@ -155,13 +155,17 @@ public class ProductService : IProductService
         };
 
         // Use dynamic ordering via EF Core's OrderBy/OrderByDescending
-        // Since we're using a switch on known field names, this is safe
-        return sortField switch
+        // Since we're using a switch on known field names, this is safe.
+        // The Id tiebreaker makes ordering deterministic when the selected
+        // field has duplicate values, so rows cannot move between pages.
+        var ordered = sortField switch
         {
             nameof(Product.Price) => isDescending ? query.OrderByDescending(p => p.Price) : query.OrderBy(p => p.Price),
             nameof(Product.CreatedAtUtc) => isDescending ? query.OrderByDescending(p => p.CreatedAtUtc) : query.OrderBy(p => p.CreatedAtUtc),
             _ => isDescending ? query.OrderByDescending(p => p.Name) : query.OrderBy(p => p.Name)
         };
+
+        return ordered.ThenBy(p => p.Id);
     }
 
     public async Task<ProductResponse?> GetByIdAsync(int id, CancellationToken cancellationToken)

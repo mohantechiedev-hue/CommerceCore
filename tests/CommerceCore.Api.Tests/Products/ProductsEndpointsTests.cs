@@ -517,9 +517,9 @@ public class ProductsEndpointsTests : IClassFixture<ApiFactory>
             products.Add(p);
         }
 
-        var page1 = await _client.GetFromJsonAsync<PagedResponse<ProductResponse>>("/api/v1/products?page=1&pageSize=2");
-        var page2 = await _client.GetFromJsonAsync<PagedResponse<ProductResponse>>("/api/v1/products?page=2&pageSize=2");
-        var page3 = await _client.GetFromJsonAsync<PagedResponse<ProductResponse>>("/api/v1/products?page=3&pageSize=2");
+        var page1 = await _client.GetFromJsonAsync<PagedResponse<ProductResponse>>($"/api/v1/products?categoryId={category.Id}&page=1&pageSize=2");
+        var page2 = await _client.GetFromJsonAsync<PagedResponse<ProductResponse>>($"/api/v1/products?categoryId={category.Id}&page=2&pageSize=2");
+        var page3 = await _client.GetFromJsonAsync<PagedResponse<ProductResponse>>($"/api/v1/products?categoryId={category.Id}&page=3&pageSize=2");
 
         Assert.NotNull(page1);
         Assert.NotNull(page2);
@@ -532,9 +532,13 @@ public class ProductsEndpointsTests : IClassFixture<ApiFactory>
         Assert.Equal(2, page2.PageSize);
         Assert.Equal(2, page3.PageSize);
 
-        Assert.True(page1.TotalCount >= 5);
-        // TotalPages depends on total DB count (includes other tests' data), so just verify it's reasonable
-        Assert.True(page1.TotalPages >= 3);
+        // Filtering by this test's unique category isolates it from products
+        // created by other tests sharing the class fixture.
+        Assert.Equal(5, page1.TotalCount);
+        Assert.Equal(3, page1.TotalPages);
+        Assert.Equal(2, page1.Items.Count);
+        Assert.Equal(2, page2.Items.Count);
+        Assert.Single(page3.Items);
 
         // Collect all our product IDs from all pages
         var allPageIds = new HashSet<int>();

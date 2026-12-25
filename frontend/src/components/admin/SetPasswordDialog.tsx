@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { setCustomerPassword } from '../../api/admin/adminApi';
+import {
+  setCustomerPassword,
+  setStaffPassword,
+} from '../../api/admin/adminApi';
 import type { NormalizedApiError } from '../../api/types';
 import { normalizeError } from '../../api/errors';
 import { Alert } from '../ui/Alert/Alert';
@@ -25,6 +28,7 @@ interface PasswordErrors {
 export interface SetPasswordDialogProps {
   open: boolean;
   customerId: number;
+  customerRole?: 'Customer' | 'Staff';
   customerName: string;
   onClose: () => void;
   /** Called with a safe success sentence after the backend accepts the change. */
@@ -44,6 +48,7 @@ export interface SetPasswordDialogProps {
 export function SetPasswordDialog({
   open,
   customerId,
+  customerRole = 'Customer',
   customerName,
   onClose,
   onSuccess,
@@ -103,7 +108,11 @@ export function SetPasswordDialog({
     setIsSubmitting(true);
 
     try {
-      await setCustomerPassword(customerId, password);
+      if (customerRole === 'Staff') {
+        await setStaffPassword(customerId, password);
+      } else {
+        await setCustomerPassword(customerId, password);
+      }
 
       // Clear the secrets before closing so they are not kept in memory.
       setPassword('');

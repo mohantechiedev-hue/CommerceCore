@@ -156,6 +156,10 @@ test.describe('Persistence across reloads', () => {
     await expect(page.getByText('Profile updated successfully.')).toBeVisible();
 
     await page.reload();
+    // StartupGate restores the HttpOnly-cookie session asynchronously before
+    // protected routes render. Wait for the restored authenticated shell rather
+    // than racing the profile assertion against the refresh request.
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await expect(
       page.getByRole('heading', { level: 1, name: 'Profile' }),
     ).toBeVisible();
@@ -260,7 +264,7 @@ test.describe('Persistence across reloads', () => {
     // Public page, fresh load: the product must be readable by a guest.
     await page.goto('/products');
     await page.locator('#product-search').fill(name);
-    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
 
     const card = page.locator('.product-card', { hasText: name });
     await expect(card).toBeVisible();
@@ -269,7 +273,7 @@ test.describe('Persistence across reloads', () => {
     // the product must still be found in the persisted catalogue.
     await page.reload();
     await page.locator('#product-search').fill(name);
-    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.locator('.product-card', { hasText: name })).toBeVisible();
 
     // Its public details page must also load after a reload.

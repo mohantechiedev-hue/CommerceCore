@@ -97,7 +97,7 @@ function getLoadErrorMessage(error: NormalizedApiError): string {
 export function ProfilePage() {
   useDocumentTitle('Profile');
 
-  const { user, refreshSession } = useAuth();
+  const { user } = useAuth();
   const customerId = user?.id;
   const userRole = user?.role;
   const canUseProfile = userRole === 'Customer' || userRole === 'Admin';
@@ -214,15 +214,6 @@ export function ProfilePage() {
       setError(normalized.detail || 'Failed to update profile. Please try again.');
     } finally {
       setIsSaving(false);
-    }
-
-    // Reconcile the cached login summary with the saved profile. The profile
-    // itself is already saved and displayed, so a refresh failure here must not
-    // be reported as a failed save.
-    try {
-      await refreshSession();
-    } catch {
-      // The next successful refresh or sign-in will pick up the new summary.
     }
   };
 

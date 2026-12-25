@@ -119,9 +119,7 @@ describe('ProfilePage', () => {
         phone: null,
       }),
     );
-    const refreshSession = vi.fn().mockResolvedValue(undefined);
-
-    renderPage(makeAuthValue({ refreshSession }));
+    renderPage(makeAuthValue());
     await screen.findByText(/Ada Lovelace/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
@@ -148,7 +146,6 @@ describe('ProfilePage', () => {
       await screen.findByText('Profile updated successfully.'),
     ).toBeInTheDocument();
     expect(await screen.findByText(/Augusta King/)).toBeInTheDocument();
-    expect(refreshSession).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
   });
 
@@ -169,16 +166,12 @@ describe('ProfilePage', () => {
     expect(updateMyProfileMock).not.toHaveBeenCalled();
   });
 
-  it('keeps the success message when refreshing the session fails after save', async () => {
+  it('keeps the success message after saving the profile', async () => {
     getMyProfileMock.mockResolvedValue(makeProfile());
     updateMyProfileMock.mockResolvedValue(
       makeProfile({ firstName: 'Augusta' }),
     );
-    const refreshSession = vi
-      .fn()
-      .mockRejectedValue(new Error('refresh failed'));
-
-    renderPage(makeAuthValue({ refreshSession }));
+    renderPage(makeAuthValue());
     await screen.findByText(/Ada Lovelace/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));

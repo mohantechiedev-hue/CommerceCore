@@ -421,6 +421,7 @@ export function AdminCustomerDetailsPage() {
       <SetPasswordDialog
         open={isPasswordOpen}
         customerId={customer.id}
+        customerRole={customer.role === 'Staff' ? 'Staff' : 'Customer'}
         customerName={fullName}
         onClose={() => setIsPasswordOpen(false)}
         onSuccess={(message) => setPasswordMessage(message)}

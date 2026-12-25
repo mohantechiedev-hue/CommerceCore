@@ -261,6 +261,14 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps chromium
 
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install EF Core tools
+        run: dotnet tool install --global dotnet-ef --version 10.0.15
+
       - name: Generate disposable CI credentials
         run: |
           # Ephemeral per-run values for the disposable stack below; never printed.
@@ -281,6 +289,42 @@ jobs:
           GENERAL_RATE_LIMIT_PERMIT=${GENERAL_RATE_LIMIT_PERMIT}
           GENERAL_RATE_LIMIT_WINDOW_SECONDS=${GENERAL_RATE_LIMIT_WINDOW_SECONDS}
           EOF
+
+      - name: Start SQL Server
+        run: |
+          if ! docker compose --profile core up -d --wait sqlserver; then
+            echo "::error::SQL Server did not become healthy."
+            docker compose --profile core logs --tail=100 sqlserver
+            exit 1
+          fi
+
+      - name: Initialize E2E database
+        run: |
+          set -euo pipefail
+          # Override the design-time LocalDB default and apply the existing
+          # SQL Server migrations to the disposable Compose database.
+          export ConnectionStrings__DefaultConnection="Server=127.0.0.1,1433;Database=CommerceCore;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True;"
+          export Jwt__Key="${JWT_SIGNING_KEY}"
+          if ! dotnet ef database update --context AppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api; then
+            echo "::error::Failed to apply EF Core migrations to the E2E CommerceCore database."
+            exit 1
+          fi
+
+      - name: Verify E2E database initialization
+        run: |
+          set -euo pipefail
+          expected_migrations=$(find src/CommerceCore.Api/Data/Migrations -maxdepth 1 -type f -name '*.cs' ! -name '*.Designer.cs' ! -name '*ModelSnapshot.cs' | wc -l)
+          if ! applied_migrations=$(docker compose --profile core exec -T sqlserver bash -c '
+            /opt/mssql-tools18/bin/sqlcmd -S tcp:127.0.0.1,1433 -U sa -P "$MSSQL_SA_PASSWORD" -C -b -h -1 -W -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM CommerceCore.dbo.__EFMigrationsHistory;"
+          ' | tr -d '\r' | awk 'NF { value=$1 } END { print value }'); then
+            echo "::error::Could not verify the initialized E2E CommerceCore database."
+            exit 1
+          fi
+          if [ -z "$applied_migrations" ] || [ "$applied_migrations" != "$expected_migrations" ]; then
+            echo "::error::E2E database verification failed: expected ${expected_migrations} applied migration(s), got '${applied_migrations}'."
+            exit 1
+          fi
+          echo "E2E database initialized: ${applied_migrations} migration(s) applied in CommerceCore."
 
       - name: Start Docker stack
         run: docker compose --profile core up -d --build

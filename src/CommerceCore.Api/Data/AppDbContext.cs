@@ -1,3 +1,4 @@
+using CommerceCore.Api.Data.Configurations;
 using CommerceCore.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,16 +11,23 @@ namespace CommerceCore.Api.Data;
 /// tracks changes, and saves them in one unit of work.
 /// </para>
 /// <para>
-/// Each DbSet maps one table. Entity configurations in this assembly are
-/// applied automatically rather than registered one by one.
+/// Each DbSet maps one table. The entity configurations are applied
+/// explicitly so the selected database provider can choose provider-specific
+/// mappings where SQL Server and PostgreSQL genuinely differ.
 /// </para>
 /// </summary>
 public class AppDbContext : DbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options)
+    public AppDbContext(DbContextOptions options)
         : base(options)
     {
     }
+
+    /// <summary>
+    /// SQL Server is the default so existing SQL Server migrations and
+    /// deployments keep the exact same model.
+    /// </summary>
+    protected virtual DatabaseProvider Provider => DatabaseProvider.SqlServer;
 
     public DbSet<Category> Categories => Set<Category>();
 
@@ -43,8 +51,14 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Picks up every IEntityTypeConfiguration in this assembly, so new
-        // modules only need to add their own configuration class.
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        modelBuilder.ApplyConfiguration(new AddressConfiguration(Provider));
+        modelBuilder.ApplyConfiguration(new CartConfiguration());
+        modelBuilder.ApplyConfiguration(new CartItemConfiguration(Provider));
+        modelBuilder.ApplyConfiguration(new CategoryConfiguration(Provider));
+        modelBuilder.ApplyConfiguration(new CustomerConfiguration(Provider));
+        modelBuilder.ApplyConfiguration(new OrderConfiguration(Provider));
+        modelBuilder.ApplyConfiguration(new OrderItemConfiguration());
+        modelBuilder.ApplyConfiguration(new ProductConfiguration(Provider));
+        modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
     }
 }

@@ -9,6 +9,13 @@ namespace CommerceCore.Api.Data.Configurations;
 /// </summary>
 public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 {
+    private readonly DatabaseProvider _provider;
+
+    public CustomerConfiguration(DatabaseProvider provider)
+    {
+        _provider = provider;
+    }
+
     public void Configure(EntityTypeBuilder<Customer> builder)
     {
         builder.ToTable("Customers");
@@ -53,9 +60,13 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         // Email must be unique among ACTIVE customers.
         // The filter means a deactivated customer's email becomes available again.
+        var activeFilter = _provider == DatabaseProvider.PostgreSql
+            ? "\"IsActive\" = TRUE"
+            : "[IsActive] = 1";
+
         builder.HasIndex(c => c.Email)
             .IsUnique()
-            .HasFilter("[IsActive] = 1")
+            .HasFilter(activeFilter)
             .HasDatabaseName("IX_Customers_Email_Active");
 
         // Index for active customers queries

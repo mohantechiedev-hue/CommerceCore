@@ -69,13 +69,84 @@ jobs:
           design_time_password="$(openssl rand -hex 16)-Aa1!"
           export ConnectionStrings__DefaultConnection="Server=127.0.0.1,1433;Database=DesignTimeCheck;User Id=sa;Password=${design_time_password};Encrypt=False;TrustServerCertificate=True;"
           export Jwt__Key="$(openssl rand -hex 32)"
-          dotnet ef migrations has-pending-model-changes --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+          dotnet ef migrations has-pending-model-changes --context AppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
 
       - name: Run backend tests
         env:
           COMMERCECORE_TEST_SQLSERVER: "127.0.0.1,1433"
           COMMERCECORE_TEST_SQL_USER: "sa"
           COMMERCECORE_TEST_SQL_PASSWORD: ${{ secrets.COMMERCECORE_CI_SQL_PASSWORD }}
+        run: dotnet test CommerceCore.sln --no-build -c Release --verbosity minimal
+
+  backend-postgresql:
+    name: Backend PostgreSQL (.NET 10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      # Disposable PostgreSQL for the same provider-parameterized integration
+      # suite. Tests create and drop their own uniquely named databases.
+      postgres:
+        image: postgres:17
+        env:
+          # The image creates this user as a superuser so the isolated test
+          # databases can be created and dropped on the disposable service.
+          POSTGRES_USER: commercecore
+          POSTGRES_PASSWORD: ${{ secrets.COMMERCECORE_CI_POSTGRES_PASSWORD }}
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -p 5432 -U commercecore -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 10s
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore dependencies
+        run: dotnet restore CommerceCore.sln
+
+      - name: Install EF Core tools
+        run: dotnet tool install --global dotnet-ef --version 10.0.15
+
+      - name: Build solution
+        run: dotnet build CommerceCore.sln --no-restore -c Release
+
+      - name: Verify PostgreSQL model has no pending changes
+        run: |
+          # Design-time build only. The connection is never opened by this
+          # check; disposable values are generated per run so no credential is
+          # stored in YAML. PostgreSqlAppDbContext also rejects a missing or
+          # SQL Server provider setting.
+          design_time_password="$(openssl rand -hex 16)-Aa1!"
+          export Database__Provider="PostgreSql"
+          export ConnectionStrings__DefaultConnection="Host=127.0.0.1;Port=5432;Database=DesignTimeCheck;Username=commercecore;Password=${design_time_password};"
+          export Jwt__Key="$(openssl rand -hex 32)"
+          dotnet ef migrations has-pending-model-changes --context PostgreSqlAppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+
+      - name: Run PostgreSQL backend tests
+        env:
+          COMMERCECORE_TEST_PROVIDER: "PostgreSql"
+          COMMERCECORE_TEST_POSTGRES_HOST: "127.0.0.1"
+          COMMERCECORE_TEST_POSTGRES_PORT: "5432"
+          COMMERCECORE_TEST_POSTGRES_USER: "commercecore"
+          COMMERCECORE_TEST_POSTGRES_PASSWORD: ${{ secrets.COMMERCECORE_CI_POSTGRES_PASSWORD }}
+          COMMERCECORE_TEST_POSTGRES_DATABASE: "postgres"
         run: dotnet test CommerceCore.sln --no-build -c Release --verbosity minimal
 
   frontend:
@@ -282,6 +353,7 @@ jobs:
     needs:
       [
         backend,
+        backend-postgresql,
         frontend,
         migration-tests,
         docker-config,
@@ -295,6 +367,7 @@ jobs:
       - name: Check all jobs succeeded
         run: |
           if [[ "${{ needs.backend.result }}" != "success" ]] ||
+             [[ "${{ needs.backend-postgresql.result }}" != "success" ]] ||
              [[ "${{ needs.frontend.result }}" != "success" ]] ||
              [[ "${{ needs.migration-tests.result }}" != "success" ]] ||
              [[ "${{ needs.docker-config.result }}" != "success" ]] ||

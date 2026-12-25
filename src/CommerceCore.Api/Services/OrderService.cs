@@ -1,11 +1,13 @@
+using System.Collections.Concurrent;
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
 using CommerceCore.Api.Data;
 using CommerceCore.Api.Dtos.Orders;
 using CommerceCore.Api.Exceptions;
 using CommerceCore.Api.Models;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Concurrent;
-using System.Data;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CommerceCore.Api.Services;
 
@@ -18,10 +20,14 @@ public class OrderService : IOrderService
     private readonly AppDbContext _db;
     private readonly ICartService _cartService;
 
-    // Per-customer checkout lock to prevent duplicate orders from same cart.
-    // NOTE: This protects only a single application instance.
-    // For scaled-out deployments, replace with DB advisory lock (sp_getapplock).
+    // Per-customer checkout lock to prevent duplicate orders from the same cart.
+    // This is only a local optimization; the transaction-scoped database lock
+    // acquired inside the checkout transaction is what serializes separate API
+    // instances.
     private static readonly ConcurrentDictionary<int, SemaphoreSlim> _checkoutLocks = new();
+
+    // Namespace for PostgreSQL's two-key advisory lock ("CCOR" in four bytes).
+    private const int CheckoutAdvisoryLockNamespace = 0x43434F52;
 
     public OrderService(AppDbContext db, ICartService cartService)
     {
@@ -44,7 +50,7 @@ public class OrderService : IOrderService
             }
 
             // 2. Run the transaction inside EF Core's execution strategy so a
-            // transient SQL Server failure can be retried. EnableRetryOnFailure
+            // transient database failure can be retried. EnableRetryOnFailure
             // refuses user transactions that are not wrapped in this strategy.
             var strategy = _db.Database.CreateExecutionStrategy();
 
@@ -58,6 +64,11 @@ public class OrderService : IOrderService
 
                 try
                 {
+                    // Serialize checkouts for this customer in the database as
+                    // well, so separate API instances cannot both read the same
+                    // cart and create duplicate orders.
+                    await AcquireCheckoutSerializationLockAsync(customerId, cancellationToken);
+
                     // 3. Read latest cart state AFTER acquiring lock (never reuse pre-lock cart entity)
                     var cart = await _db.Carts
                         .Include(c => c.Items)
@@ -249,7 +260,9 @@ public class OrderService : IOrderService
                         // Restore stock for each item
                         if (OrderStatus.RestoresStockOnCancellation(order.Status))
                         {
-                            foreach (var item in order.Items)
+                            // Keep the same ascending product-id order as checkout
+                            // to avoid lock-order deadlocks between cancellations.
+                            foreach (var item in order.Items.OrderBy(i => i.ProductId))
                             {
                                 await RestoreStockAsync(item.ProductId, item.Quantity, cancellationToken);
                             }
@@ -403,7 +416,7 @@ public class OrderService : IOrderService
                         // If cancelling from Pending or Confirmed, restore stock
                         if (newStatus == OrderStatus.Cancelled && OrderStatus.RestoresStockOnCancellation(order.Status))
                         {
-                            foreach (var item in order.Items)
+                            foreach (var item in order.Items.OrderBy(i => i.ProductId))
                             {
                                 await RestoreStockAsync(item.ProductId, item.Quantity, cancellationToken);
                             }
@@ -510,37 +523,90 @@ public class OrderService : IOrderService
     }
 
     /// <summary>
-    /// Reads product data and atomically deducts stock in a single query.
-    /// Uses UPDLOCK/ROWLOCK for consistent read and conditional update.
+    /// Acquires a transaction-scoped database lock for the customer's checkout.
+    /// SQL Server uses sp_getapplock; PostgreSQL uses pg_advisory_xact_lock.
+    /// Both locks are released automatically on commit or rollback.
+    /// </summary>
+    private async Task AcquireCheckoutSerializationLockAsync(
+        int customerId,
+        CancellationToken cancellationToken)
+    {
+        if (_db.Database.IsNpgsql())
+        {
+            await using var command = await CreateCheckoutCommandAsync(
+                "SELECT pg_advisory_xact_lock(@lockNamespace, @customerId);",
+                cancellationToken,
+                ("@lockNamespace", CheckoutAdvisoryLockNamespace),
+                ("@customerId", customerId));
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            return;
+        }
+
+        var resource = $"CommerceCore:Checkout:Customer:{customerId}";
+        await using var sqlServerCommand = await CreateCheckoutCommandAsync(
+            """
+            DECLARE @lockResult int;
+            EXEC @lockResult = sp_getapplock
+                @Resource = @resource,
+                @LockMode = 'Exclusive',
+                @LockOwner = 'Transaction',
+                @LockTimeout = 30000;
+            SELECT @lockResult;
+            """,
+            cancellationToken,
+            ("@resource", resource));
+
+        var result = await sqlServerCommand.ExecuteScalarAsync(cancellationToken);
+        if (result is null ||
+            result == DBNull.Value ||
+            Convert.ToInt32(result, CultureInfo.InvariantCulture) < 0)
+        {
+            throw new DuplicateCheckoutException();
+        }
+    }
+
+    /// <summary>
+    /// Reads product data and atomically deducts stock.
     /// Returns (Name, Sku, Price, StockQuantity, IsActive, Success) or null if not found.
     /// Success = true means stock was deducted, false means insufficient stock.
     /// </summary>
-    private async Task<(string Name, string Sku, decimal Price, int StockQuantity, bool IsActive, bool Success)?> ReadAndDeductStockAsync(int productId, int quantity, CancellationToken cancellationToken)
+    private Task<(string Name, string Sku, decimal Price, int StockQuantity, bool IsActive, bool Success)?> ReadAndDeductStockAsync(
+        int productId,
+        int quantity,
+        CancellationToken cancellationToken)
     {
-        // First, atomically deduct stock conditionally
-        var updateSql = @"
+        return _db.Database.IsNpgsql()
+            ? ReadAndDeductStockPostgreSqlAsync(productId, quantity, cancellationToken)
+            : ReadAndDeductStockSqlServerAsync(productId, quantity, cancellationToken);
+    }
+
+    /// <summary>
+    /// SQL Server checkout keeps the conditional update followed by a
+    /// UPDLOCK/ROWLOCK read so the product snapshot matches the deducted row.
+    /// </summary>
+    private async Task<(string Name, string Sku, decimal Price, int StockQuantity, bool IsActive, bool Success)?> ReadAndDeductStockSqlServerAsync(
+        int productId,
+        int quantity,
+        CancellationToken cancellationToken)
+    {
+        // First, atomically deduct stock conditionally.
+        var rowsAffected = await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
             UPDATE Products
-            SET StockQuantity = StockQuantity - @quantity
-            WHERE Id = @productId AND StockQuantity >= @quantity;";
-
-        var updateParams = new[]
-        {
-            new SqlParameter("@productId", productId),
-            new SqlParameter("@quantity", quantity)
-        };
-
-        // ExecuteSqlRawAsync runs within the current EF Core transaction
-        var rowsAffected = await _db.Database.ExecuteSqlRawAsync(updateSql, updateParams, cancellationToken);
+            SET StockQuantity = StockQuantity - {quantity}
+            WHERE Id = {productId} AND StockQuantity >= {quantity};
+            """,
+            cancellationToken);
         var success = rowsAffected > 0;
 
-        // Then read the product data with UPDLOCK/ROWLOCK for consistent snapshot
-        var selectSql = @"
-            SELECT Name, Sku, Price, StockQuantity, IsActive
-            FROM Products WITH (UPDLOCK, ROWLOCK)
-            WHERE Id = {0}";
-
+        // Then read the product data with UPDLOCK/ROWLOCK for a consistent snapshot.
         var products = await _db.Products
-            .FromSqlRaw(selectSql, productId)
+            .FromSqlInterpolated(
+                $"""
+                SELECT Name, Sku, Price, StockQuantity, IsActive
+                FROM Products WITH (UPDLOCK, ROWLOCK)
+                WHERE Id = {productId}
+                """)
             .Select(p => new { p.Name, p.Sku, p.Price, p.StockQuantity, p.IsActive })
             .ToListAsync(cancellationToken);
 
@@ -554,23 +620,113 @@ public class OrderService : IOrderService
     }
 
     /// <summary>
+    /// PostgreSQL checkout uses UPDATE ... RETURNING. The conditional update
+    /// is the oversell guard and holds a row lock until commit or rollback, so
+    /// the returned product snapshot is consistent with the deducted stock.
+    /// </summary>
+    private async Task<(string Name, string Sku, decimal Price, int StockQuantity, bool IsActive, bool Success)?> ReadAndDeductStockPostgreSqlAsync(
+        int productId,
+        int quantity,
+        CancellationToken cancellationToken)
+    {
+        await using (var command = await CreateCheckoutCommandAsync(
+            """
+            UPDATE "Products"
+            SET "StockQuantity" = "StockQuantity" - @quantity
+            WHERE "Id" = @productId AND "StockQuantity" >= @quantity
+            RETURNING "Name", "Sku", "Price", "StockQuantity", "IsActive";
+            """,
+            cancellationToken,
+            ("@productId", productId),
+            ("@quantity", quantity)))
+        {
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                return (
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.GetDecimal(2),
+                    reader.GetInt32(3),
+                    reader.GetBoolean(4),
+                    true);
+            }
+        }
+
+        // No row was deducted: the product is missing or has insufficient
+        // stock. Read under a row lock so the error report uses current data.
+        await using (var diagnostic = await CreateCheckoutCommandAsync(
+            """
+            SELECT "Name", "Sku", "Price", "StockQuantity", "IsActive"
+            FROM "Products"
+            WHERE "Id" = @productId
+            FOR UPDATE;
+            """,
+            cancellationToken,
+            ("@productId", productId)))
+        {
+            await using var reader = await diagnostic.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                return (
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.GetDecimal(2),
+                    reader.GetInt32(3),
+                    reader.GetBoolean(4),
+                    false);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Restores stock by adding quantity back to the product.
     /// </summary>
-    private async Task RestoreStockAsync(int productId, int quantity, CancellationToken cancellationToken)
+    private Task RestoreStockAsync(int productId, int quantity, CancellationToken cancellationToken)
     {
-        var sql = @"
-            UPDATE Products
-            SET StockQuantity = StockQuantity + @quantity
-            WHERE Id = @productId";
-
-        var parameters = new[]
+        if (_db.Database.IsNpgsql())
         {
-            new SqlParameter("@productId", productId),
-            new SqlParameter("@quantity", quantity)
-        };
+            return _db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE \"Products\" SET \"StockQuantity\" = \"StockQuantity\" + {quantity} WHERE \"Id\" = {productId}",
+                cancellationToken);
+        }
 
-        // Execute within the current transaction
-        await _db.Database.ExecuteSqlRawAsync(sql, parameters, cancellationToken);
+        return _db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE Products SET StockQuantity = StockQuantity + {quantity} WHERE Id = {productId}",
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates a parameterised command on the current EF Core connection and
+    /// transaction using the active provider's own parameter types.
+    /// </summary>
+    private async Task<DbCommand> CreateCheckoutCommandAsync(
+        string sql,
+        CancellationToken cancellationToken,
+        params (string Name, object Value)[] parameters)
+    {
+        var connection = _db.Database.GetDbConnection();
+        if (connection.State != ConnectionState.Open)
+        {
+            await connection.OpenAsync(cancellationToken);
+        }
+
+        var command = connection.CreateCommand();
+        command.Transaction = _db.Database.CurrentTransaction?.GetDbTransaction();
+        command.CommandText = sql;
+        command.CommandTimeout = 30;
+
+        foreach (var (name, value) in parameters)
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = value;
+            command.Parameters.Add(parameter);
+        }
+
+        return command;
     }
 
     /// <summary>

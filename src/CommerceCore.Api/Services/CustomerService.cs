@@ -176,7 +176,7 @@ public class CustomerService : ICustomerService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "IX_Customers_Email_Active"))
         {
             // The filtered unique index is the final guard. Two concurrent
             // requests can both pass the check above; the database rejects
@@ -237,7 +237,7 @@ public class CustomerService : ICustomerService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "IX_Customers_Email_Active"))
         {
             throw new DuplicateCustomerEmailException(customer.Email);
         }
@@ -314,7 +314,7 @@ public class CustomerService : ICustomerService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "IX_Customers_Email_Active"))
         {
             throw new DuplicateCustomerEmailException(customer.Email);
         }

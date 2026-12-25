@@ -21,21 +21,19 @@ public class CategoryService : ICategoryService
 
     public async Task<IReadOnlyList<CategoryResponse>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var categories = await _db.Categories
+        var query = _db.Categories
             .AsNoTracking()
-            .Where(c => c.IsActive)
-            .OrderBy(c => c.Name)
-            .ToListAsync(cancellationToken);
+            .Where(c => c.IsActive);
+
+        var categories = await OrderByName(query).ToListAsync(cancellationToken);
 
         return categories.Select(ToResponse).ToList();
     }
 
     public async Task<IReadOnlyList<CategoryResponse>> GetAllForAdminAsync(CancellationToken cancellationToken = default)
     {
-        var categories = await _db.Categories
-            .AsNoTracking()
-            .OrderBy(c => c.Name)
-            .ToListAsync(cancellationToken);
+        var query = _db.Categories.AsNoTracking();
+        var categories = await OrderByName(query).ToListAsync(cancellationToken);
 
         return categories.Select(ToResponse).ToList();
     }
@@ -71,7 +69,7 @@ public class CategoryService : ICategoryService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "IX_Categories_Name", "IX_Categories_Name_Active"))
         {
             // The filtered unique index is the final guard. Two concurrent
             // requests can both pass the check above; the database rejects
@@ -106,7 +104,7 @@ public class CategoryService : ICategoryService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "IX_Categories_Name", "IX_Categories_Name_Active"))
         {
             throw new DuplicateCategoryNameException(name);
         }
@@ -150,7 +148,7 @@ public class CategoryService : ICategoryService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "IX_Categories_Name", "IX_Categories_Name_Active"))
         {
             // The filtered unique index rejects a race with another activation.
             throw new DuplicateCategoryNameException(category.Name);
@@ -161,9 +159,40 @@ public class CategoryService : ICategoryService
 
     private Task<bool> NameExistsAsync(string name, int? excludeId, CancellationToken cancellationToken)
     {
-        return excludeId is null
-            ? _db.Categories.AnyAsync(c => c.IsActive && c.Name == name, cancellationToken)
-            : _db.Categories.AnyAsync(c => c.IsActive && c.Name == name && c.Id != excludeId.Value, cancellationToken);
+        var query = _db.Categories.Where(c => c.IsActive);
+
+        if (_db.Database.IsNpgsql())
+        {
+            // SQL Server's default collation is case-insensitive. PostgreSQL's
+            // is not, so compare lower("Name") to match the partial unique
+            // index created for PostgreSQL.
+            var normalizedName = name.ToLowerInvariant();
+            query = query.Where(c => c.Name.ToLower() == normalizedName);
+        }
+        else
+        {
+            query = query.Where(c => c.Name == name);
+        }
+
+        if (excludeId.HasValue)
+        {
+            query = query.Where(c => c.Id != excludeId.Value);
+        }
+
+        return query.AnyAsync(cancellationToken);
+    }
+
+    private IQueryable<Category> OrderByName(IQueryable<Category> query)
+    {
+        if (_db.Database.IsNpgsql())
+        {
+            // Match SQL Server's case-insensitive ordering behaviour.
+            return query
+                .OrderBy(c => c.Name.ToLower())
+                .ThenBy(c => c.Name);
+        }
+
+        return query.OrderBy(c => c.Name);
     }
 
     private static string? NormalizeDescription(string? description)

@@ -9,6 +9,13 @@ namespace CommerceCore.Api.Data.Configurations;
 /// </summary>
 public class AddressConfiguration : IEntityTypeConfiguration<Address>
 {
+    private readonly DatabaseProvider _provider;
+
+    public AddressConfiguration(DatabaseProvider provider)
+    {
+        _provider = provider;
+    }
+
     public void Configure(EntityTypeBuilder<Address> builder)
     {
         builder.ToTable("Addresses");
@@ -56,9 +63,13 @@ public class AddressConfiguration : IEntityTypeConfiguration<Address>
 
         // Only ONE default address per customer (among active addresses).
         // This is a filtered unique index: only one row per CustomerId can have IsDefault = 1.
+        var defaultFilter = _provider == DatabaseProvider.PostgreSql
+            ? "\"IsDefault\" = TRUE"
+            : "[IsDefault] = 1";
+
         builder.HasIndex(a => new { a.CustomerId, a.IsDefault })
             .IsUnique()
-            .HasFilter("[IsDefault] = 1")
+            .HasFilter(defaultFilter)
             .HasDatabaseName("IX_Addresses_CustomerId_IsDefault_Active");
     }
 }

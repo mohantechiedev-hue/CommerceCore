@@ -4,7 +4,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace CommerceCore.Api.Health;
 
 /// <summary>
-/// Readiness check that verifies the API can open a connection to SQL Server.
+/// Readiness check that verifies the API can open a connection to the configured database.
 /// <para>
 /// The check has its own timeout so a dead database cannot make the
 /// readiness endpoint hang indefinitely. Exception details are kept out of the

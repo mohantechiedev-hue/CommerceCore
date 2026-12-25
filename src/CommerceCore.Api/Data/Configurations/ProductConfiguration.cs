@@ -10,6 +10,13 @@ namespace CommerceCore.Api.Data.Configurations;
 /// </summary>
 public class ProductConfiguration : IEntityTypeConfiguration<Product>
 {
+    private readonly DatabaseProvider _provider;
+
+    public ProductConfiguration(DatabaseProvider provider)
+    {
+        _provider = provider;
+    }
+
     public void Configure(EntityTypeBuilder<Product> builder)
     {
         builder.ToTable("Products");
@@ -46,9 +53,13 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .IsRequired()
             .HasDefaultValue(true);
 
+        var createdAtDefault = _provider == DatabaseProvider.PostgreSql
+            ? "now()"
+            : "SYSUTCDATETIME()";
+
         builder.Property(p => p.CreatedAtUtc)
             .IsRequired()
-            .HasDefaultValueSql("SYSUTCDATETIME()");
+            .HasDefaultValueSql(createdAtDefault);
 
         // Navigation property - one category, many products
         builder.HasOne(p => p.Category)
@@ -58,9 +69,13 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         // Filtered unique index: SKU unique among ACTIVE products only
         // This allows reusing a SKU after the product is deactivated
+        var activeFilter = _provider == DatabaseProvider.PostgreSql
+            ? "\"IsActive\" = TRUE"
+            : "[IsActive] = 1";
+
         builder.HasIndex(p => p.Sku)
             .IsUnique()
-            .HasFilter("[IsActive] = 1");
+            .HasFilter(activeFilter);
 
         // Indexes for common queries
         builder.HasIndex(p => p.CategoryId);

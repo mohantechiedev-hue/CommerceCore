@@ -5,9 +5,12 @@ project is not deployed to a production host yet; this runbook defines the
 procedure and the safety gates so the deployment step can be added without
 changing the database rules.
 
-Stack: Caddy -> React SPA + ASP.NET Core API -> SQL Server 2022 (Docker).
-The database schema is owned by EF Core migrations in
-`src/CommerceCore.Api/Data/Migrations/`.
+Stack: Caddy -> React SPA + ASP.NET Core API -> SQL Server 2022 (Docker) by
+default, with optional PostgreSQL/Neon support when `Database:Provider` is
+`PostgreSql`. The schema is owned by EF Core migrations:
+`src/CommerceCore.Api/Data/Migrations/` for SQL Server (default context
+`AppDbContext`) and `src/CommerceCore.Api/Data/Migrations/PostgreSql/` for
+PostgreSQL (context `PostgreSqlAppDbContext`).
 
 ## 1. Local stack
 
@@ -48,29 +51,59 @@ Rules:
 - The API never migrates on startup. Migrations are an explicit step.
 - Never run `EnsureCreated`, `EnsureDeleted`, or `database drop` against a real
   database. `EnsureDeleted` exists only in the guarded test factory.
-- Generate migrations only after the model change is complete:
+- Generate SQL Server migrations only after the model change is complete:
 
   ```powershell
   dotnet tool restore
-  dotnet ef migrations add <Name> --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+  dotnet ef migrations add <Name> --context AppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
   ```
 
-- Apply to the local Docker database (reads `.env`, checks container health,
-  applies `dotnet ef database update`, then verifies that the recorded
-  migration count matches the migration files on disk):
+- Apply to the local Docker SQL Server database (reads `.env`, checks container
+  health, applies `dotnet ef database update --context AppDbContext`, then
+  verifies that the recorded migration count matches the migration files on
+  disk):
 
   ```powershell
   ./scripts/Apply-DockerMigrations.ps1
   ```
 
-- Pending-migration / model-drift check (no database connection needed):
+- Pending-migration / model-drift checks (no database connection needed; SQL
+  Server is the default and PostgreSQL requires explicit provider selection):
 
   ```powershell
-  dotnet ef migrations has-pending-model-changes --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+  dotnet ef migrations has-pending-model-changes --context AppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+
+  $env:Database__Provider = "PostgreSql"
+  dotnet ef migrations has-pending-model-changes --context PostgreSqlAppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
   ```
 
-  A non-zero result means the model changed without a migration. CI runs this
-  check.
+  A non-zero result means the model changed without a migration. CI runs both
+  checks.
+
+- **PostgreSQL migration safety:** keep SQL Server and PostgreSQL migrations
+  separate. Never apply SQL Server migrations or scripts to PostgreSQL, and
+  never apply the PostgreSQL migration set to SQL Server. PostgreSQL uses
+  `__EFMigrationsHistory_PostgreSql`; SQL Server keeps `__EFMigrationsHistory`.
+  The PostgreSQL design-time factory requires `Database:Provider=PostgreSql`
+  explicitly, and the SQL Server factory refuses to run when PostgreSQL is
+  selected, so a command cannot silently target the wrong provider.
+
+  ```powershell
+  # Generate a PostgreSQL migration after a model change.
+  $env:Database__Provider = "PostgreSql"
+  dotnet ef migrations add <Name> --context PostgreSqlAppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+
+  # Generate, review and apply a PostgreSQL script as an explicit step.
+  dotnet ef migrations script --context PostgreSqlAppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api -o artifacts/migrations-postgresql.sql
+  dotnet ef database update --context PostgreSqlAppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+  ```
+
+  For Neon, use the provider-supplied TLS connection string from environment
+  configuration or the hosting provider's secret store, prefer a
+  least-privilege runtime role, and use the direct (non-pooler) endpoint for
+  schema migrations when both endpoints are offered. Review the generated
+  script before applying it to a real Neon database. Never test against Neon or
+  another real database; tests create and drop databases.
 
 - Every migration must be backward-compatible with the previous application
   version (expand/contract): add nullable columns or defaults first, deploy,
@@ -122,9 +155,22 @@ Backup rules:
 
 ## 4. Connection resilience
 
-`AppDbContext` is registered with `EnableRetryOnFailure(3, 5s)` and
-`CommandTimeout(30)`. Brief SQL Server restarts or network blips are retried
-transparently. Only transient errors are retried.
+The selected provider (`AppDbContext` for SQL Server or
+`PostgreSqlAppDbContext` for PostgreSQL) is registered with
+`EnableRetryOnFailure(3, 5s)` and `CommandTimeout(30)`. Brief database restarts
+or network blips are retried transparently. Only transient errors are retried.
+
+Checkout serializes the same customer's checkout in the database as well as
+with the in-process semaphore: SQL Server uses a transaction-scoped
+`sp_getapplock` resource per customer, and PostgreSQL uses
+`pg_advisory_xact_lock`. Stock deduction is a conditional `UPDATE` so stock can
+never go negative (SQL Server keeps its `UPDLOCK, ROWLOCK` read; PostgreSQL uses
+`UPDATE ... RETURNING` and a `SELECT ... FOR UPDATE` diagnostic read). Cart
+items are processed in ascending product-id order during checkout and
+cancellation to keep lock order stable. Unique-conflict translation recognises
+SQL Server `2601`/`2627` and PostgreSQL `23505` only for the expected
+index/constraint name; unrelated database errors are not converted into
+duplicate business errors.
 
 Order checkout and order status changes use explicit transactions, so they are
 wrapped in `CreateExecutionStrategy().ExecuteAsync(...)`. Any new code that
@@ -143,13 +189,14 @@ them) and `MSSQL_SA_PASSWORD`/`JWT_SIGNING_KEY` must be fresh random values.
 When a host is available, the sequence is:
 
 1. Build and tag the backend image with the commit SHA; run the full backend
-   test suite (CI uses a real SQL Server 2022 service container).
+   test suite (CI uses real SQL Server 2022 and PostgreSQL 17 service
+   containers, with separate provider-parameterized test runs).
 2. Take a pre-deployment backup and verify it; record the SHA-256 hash.
 3. Apply the reviewed migration script as a separate step, before the new
    backend starts:
 
    ```powershell
-   dotnet ef migrations script --idempotent --project src/CommerceCore.Api --startup-project src/CommerceCore.Api -o artifacts/migrations.sql
+   dotnet ef migrations script --idempotent --context AppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api -o artifacts/migrations.sql
    ```
 
    Copy the script to the server and apply it once inside the SQL Server
@@ -187,17 +234,34 @@ Rollback:
 dotnet test CommerceCore.sln
 ```
 
-- Windows default: LocalDB, one throwaway database per test fixture, real
-  migrations applied, database dropped on dispose.
+- SQL Server default on Windows: LocalDB, one throwaway database per test
+  fixture, real migrations applied, database dropped on dispose.
 - Any SQL Server (CI, Docker): set
   `COMMERCECORE_TEST_SQLSERVER=127.0.0.1,1433`,
   `COMMERCECORE_TEST_SQL_USER=sa`, `COMMERCECORE_TEST_SQL_PASSWORD=<password>`.
-- CI: the backend job runs against SQL Server 2022, checks pending model
-  changes and enforces dependency vulnerability audits (NuGet plus `npm audit`);
-  the frontend job runs lint, unit tests and the production build; the
-  Playwright job builds the Docker stack on a disposable CI runner, waits for
-  `/health/ready` and runs the full browser suite; the PowerShell helper tests
-  run on Windows. The `success-gate` job requires all of them to pass.
+- Disposable PostgreSQL server:
+
+  ```powershell
+  $env:COMMERCECORE_TEST_PROVIDER = "PostgreSql"
+  $env:COMMERCECORE_TEST_POSTGRES = "Host=127.0.0.1;Port=5432;Database=postgres;Username=commercecore;Password=<disposable-password>"
+  dotnet test CommerceCore.sln
+  ```
+
+  Alternatively set `COMMERCECORE_TEST_POSTGRES_HOST`, `_PORT`, `_USER`,
+  `_PASSWORD` and `_DATABASE` separately. The database name in the configured
+  server is replaced with a unique throwaway database per fixture. **Never
+  point these variables at Neon or a shared/real database.**
+- CI: the `backend` job runs against SQL Server 2022; the
+  `backend-postgresql` job runs the same provider-parameterized suite against
+  PostgreSQL 17. Both check their own context's pending model changes and
+  enforce dependency vulnerability audits (NuGet plus `npm audit`); the
+  PostgreSQL service password comes from the
+  `COMMERCECORE_CI_POSTGRES_PASSWORD` repository secret (the SQL Server job
+  keeps using `COMMERCECORE_CI_SQL_PASSWORD`). The frontend job runs lint, unit
+  tests and the production build; the Playwright job builds the Docker stack on
+  a disposable CI runner, waits for `/health/ready` and runs the full browser
+  suite; the PowerShell helper tests run on Windows. The `success-gate` job
+  requires all of them to pass.
 
 ## 7. Secrets
 
@@ -208,6 +272,10 @@ dotnet test CommerceCore.sln
   local-development shortcut. Production requires a least-privilege login (a
   separate DDL login for migrations and a DML-only login for the API) and
   certificate validation (`Encrypt=True`, no `TrustServerCertificate`).
+- PostgreSQL/Neon connection strings and passwords belong in environment
+  configuration or the hosting provider's secret settings, never in
+  `appsettings*.json`, source, logs or docs. Keep TLS enabled and do not reuse
+  local/test credentials for Neon. Never commit `.env` files.
 
 ## 8. Product images
 

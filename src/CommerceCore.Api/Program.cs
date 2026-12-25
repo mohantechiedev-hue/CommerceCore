@@ -67,6 +67,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
         "Connection string 'DefaultConnection' is not configured. " +
         "Set it with: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<your connection string>\"");
 
+// Select the database provider explicitly. Database:Provider defaults to
+// SqlServer so existing SQL Server deployments need no configuration change.
+// Set Database:Provider=PostgreSql to use the Npgsql provider.
+var databaseProvider = DatabaseProviderConfiguration.Resolve(builder.Configuration);
+
 // Reverse proxy trust for forwarded headers.
 // Locally the API is reached through Caddy, which owns a fixed address on the
 // private Docker network (ForwardedHeaders__KnownProxies__0). A deployment
@@ -266,22 +271,14 @@ else if (imageStorageOptions.StorageMode.Equals("B2", StringComparison.OrdinalIg
 }
 builder.Services.Configure<ClientIpOptions>(builder.Configuration.GetSection(ClientIpOptions.SectionName));
 
-// Register EF Core with SQL Server. No connection is opened here;
+// Register EF Core with the selected provider. No connection is opened here;
 // EF Core opens one only when a query or SaveChanges needs it.
 //
-// Transient-failure retries: brief SQL Server unavailability (restart, network
+// Transient-failure retries: brief database unavailability (restart, network
 // blip, failover) is retried up to 3 times with a 5 second cap on the delay.
 // Only transient errors are retried; business errors are not.
 // CommandTimeout(30) keeps the ADO.NET default explicit in configuration.
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(connectionString, sqlServer =>
-    {
-        sqlServer.EnableRetryOnFailure(
-            maxRetryCount: 3,
-            maxRetryDelay: TimeSpan.FromSeconds(5),
-            errorNumbersToAdd: null);
-        sqlServer.CommandTimeout(30);
-    }));
+builder.Services.AddCommerceCoreDatabase(databaseProvider, connectionString);
 
 // JWT bearer authentication: every request with a token is validated against
 // the configured issuer, audience, signing key, and lifetime.
@@ -399,7 +396,7 @@ builder.Services.AddRateLimiter(options =>
 });
 
 // Health checks. "live" only proves the process responds; "ready" also checks
-// that SQL Server is reachable. No sensitive details are returned publicly.
+// that the configured database is reachable. No sensitive details are returned publicly.
 builder.Services.AddHealthChecks()
     .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"])
     .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);

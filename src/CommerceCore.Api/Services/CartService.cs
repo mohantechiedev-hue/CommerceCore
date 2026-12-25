@@ -156,7 +156,7 @@ public class CartService : ICartService
                 {
                     await _db.SaveChangesAsync(cancellationToken);
                 }
-                catch (DbUpdateException ex) when (SqlServerErrorHelper.IsUniqueConstraintViolation(ex))
+                catch (DbUpdateException ex) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(ex, "IX_CartItems_CartId_ProductId"))
                 {
                     // Race condition: another request added the same product concurrently.
                     // The unique index on (CartId, ProductId) was violated.
@@ -298,7 +298,7 @@ public class CartService : ICartService
                 await _db.SaveChangesAsync(cancellationToken);
                 return cart;
             }
-            catch (DbUpdateException ex) when (SqlServerErrorHelper.IsUniqueConstraintViolation(ex, "IX_Carts_CustomerId"))
+            catch (DbUpdateException ex) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(ex, "IX_Carts_CustomerId"))
             {
                 // Another request created the cart concurrently.
                 // Detach and retry to find the existing cart.

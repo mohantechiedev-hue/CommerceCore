@@ -94,7 +94,7 @@ public static class AdminBootstrapper
             // does not belong in routine operational logs.
             logger.LogInformation("Admin bootstrap created admin (Id={AdminId})", admin.Id);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "IX_Customers_Email_Active"))
         {
             // Race: another instance created an admin first
             var stillNoAdmin = !await db.Customers.AnyAsync(c => c.Role == Roles.Admin && c.IsActive);

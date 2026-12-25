@@ -1,4 +1,5 @@
 using System.Net;
+using CommerceCore.Api.Data;
 using CommerceCore.Api.Tests.Infrastructure;
 
 namespace CommerceCore.Api.Tests.Health;
@@ -53,7 +54,9 @@ public class HealthCheckEndpointTests : IClassFixture<ApiFactory>
             "Server=127.0.0.1,1;Database=CommerceCoreUnavailable;User Id=sa;" +
             "Password=NotARealPassword1!;Encrypt=False;Connect Timeout=1;TrustServerCertificate=True";
 
-        using var factory = TestHost.CreateWithDatabaseConnectionString(unreachableConnectionString);
+        using var factory = TestHost.CreateWithDatabaseConnectionString(
+            unreachableConnectionString,
+            provider: DatabaseProvider.SqlServer);
         using var client = factory.CreateClient();
 
         var response = await client.GetAsync("/health/ready");
@@ -66,6 +69,31 @@ public class HealthCheckEndpointTests : IClassFixture<ApiFactory>
         Assert.DoesNotContain("Server=", body);
         Assert.DoesNotContain("Password", body);
         Assert.DoesNotContain("SqlException", body);
+        Assert.DoesNotContain("127.0.0.1", body);
+    }
+
+    [Fact]
+    public async Task Ready_WithPostgreSqlUnavailable_ReturnsServiceUnavailable()
+    {
+        const string unreachableConnectionString =
+            "Host=127.0.0.1;Port=1;Database=CommerceCoreUnavailable;" +
+            "Username=unavailable;Password=NotARealPassword1!;Timeout=1;Pooling=false";
+
+        using var factory = TestHost.CreateWithDatabaseConnectionString(
+            unreachableConnectionString,
+            provider: DatabaseProvider.PostgreSql);
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/health/ready");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Contains("Unhealthy", body);
+
+        // The public response must not include exception or connection details.
+        Assert.DoesNotContain("Host=", body);
+        Assert.DoesNotContain("Password", body);
+        Assert.DoesNotContain("PostgresException", body);
         Assert.DoesNotContain("127.0.0.1", body);
     }
 }

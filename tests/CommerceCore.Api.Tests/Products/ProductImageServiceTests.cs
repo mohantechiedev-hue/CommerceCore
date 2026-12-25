@@ -41,8 +41,12 @@ public sealed class ProductImageServiceTests : IClassFixture<ApiFactory>
         }
     }
 
-    private sealed class FailingAppDbContext(DbContextOptions<AppDbContext> options) : AppDbContext(options)
+    private sealed class FailingAppDbContext(
+        DbContextOptions options,
+        DatabaseProvider provider) : AppDbContext(options)
     {
+        protected override DatabaseProvider Provider => provider;
+
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("simulated database save failure");
     }
@@ -109,10 +113,11 @@ public sealed class ProductImageServiceTests : IClassFixture<ApiFactory>
         await service.SetImageAsync(product.Id, Image(Png));
         var oldKey = storage.PutKeys[0];
 
-        var failingOptions = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlServer(db.Database.GetConnectionString())
-            .Options;
-        await using var failingDb = new FailingAppDbContext(failingOptions);
+        var failingOptions = new DbContextOptionsBuilder();
+        TestDatabaseSettings.ConfigureOptions(failingOptions, db.Database.GetConnectionString()!);
+        await using var failingDb = new FailingAppDbContext(
+            failingOptions.Options,
+            TestDatabaseSettings.Provider);
         var failingService = await CreateServiceAsync(failingDb, storage);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => failingService.SetImageAsync(product.Id, Image(Png)));
@@ -130,10 +135,11 @@ public sealed class ProductImageServiceTests : IClassFixture<ApiFactory>
         var storage = new FakeStorage();
         var service = await CreateServiceAsync(db, storage);
         storage.FailDelete = true;
-        var failingOptions = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlServer(db.Database.GetConnectionString())
-            .Options;
-        await using var failingDb = new FailingAppDbContext(failingOptions);
+        var failingOptions = new DbContextOptionsBuilder();
+        TestDatabaseSettings.ConfigureOptions(failingOptions, db.Database.GetConnectionString()!);
+        await using var failingDb = new FailingAppDbContext(
+            failingOptions.Options,
+            TestDatabaseSettings.Provider);
         var failingService = await CreateServiceAsync(failingDb, storage);
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => failingService.SetImageAsync(product.Id, Image(Png)));
         Assert.Equal("simulated database save failure", exception.Message);

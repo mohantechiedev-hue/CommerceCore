@@ -12,15 +12,15 @@ namespace CommerceCore.Api.Tests.Infrastructure;
 /// Builds a lightweight test host for tests that do not need a real database.
 /// <para>
 /// The API refuses to start without a connection string, so a placeholder is
-/// supplied. The <see cref="AppDbContext"/> registration is replaced with the
-/// same placeholder, which means a bug in a test can never accidentally query
-/// the developer's real database.
+/// supplied for the selected test provider. The <see cref="AppDbContext"/>
+/// registration is replaced with the same placeholder, which means a bug in a
+/// test can never accidentally query the developer's real database.
 /// </para>
 /// </summary>
 internal static class TestHost
 {
-    public const string PlaceholderConnectionString =
-        "Server=(localdb)\\MSSQLLocalDB;Database=CommerceCoreTests_Placeholder;Trusted_Connection=True;TrustServerCertificate=True";
+    public static string PlaceholderConnectionString =>
+        TestDatabaseSettings.PlaceholderConnectionString;
 
     /// <summary>
     /// Creates a test host. Settings read by the API during startup (such as the
@@ -31,23 +31,31 @@ internal static class TestHost
     public static WebApplicationFactory<Program> CreateWithDatabaseConnectionString(
         string connectionString,
         Action<IWebHostBuilder>? configure = null,
-        IReadOnlyDictionary<string, string?>? startupSettings = null)
+        IReadOnlyDictionary<string, string?>? startupSettings = null,
+        DatabaseProvider? provider = null)
     {
-        return new TestWebApplicationFactory(connectionString, configure, startupSettings);
+        return new TestWebApplicationFactory(
+            connectionString,
+            provider ?? TestDatabaseSettings.Provider,
+            configure,
+            startupSettings);
     }
 
     private sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
     {
         private readonly string _connectionString;
+        private readonly DatabaseProvider _provider;
         private readonly Action<IWebHostBuilder>? _configure;
         private readonly IReadOnlyDictionary<string, string?> _startupSettings;
 
         public TestWebApplicationFactory(
             string connectionString,
+            DatabaseProvider provider,
             Action<IWebHostBuilder>? configure,
             IReadOnlyDictionary<string, string?>? startupSettings)
         {
             _connectionString = connectionString;
+            _provider = provider;
             _configure = configure;
             _startupSettings = startupSettings ?? new Dictionary<string, string?>();
         }
@@ -61,6 +69,9 @@ internal static class TestHost
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseSetting("ConnectionStrings:DefaultConnection", _connectionString);
+            builder.UseSetting(
+                DatabaseProviderConfiguration.ConfigurationKey,
+                DatabaseProviderConfiguration.ToConfigurationValue(_provider));
             builder.UseSetting("Jwt:Issuer", "CommerceCore");
             builder.UseSetting("Jwt:Audience", "CommerceCoreClients");
 
@@ -76,12 +87,14 @@ internal static class TestHost
             {
                 var registrations = services
                     .Where(descriptor =>
-                        descriptor.ServiceType == typeof(DbContextOptions<AppDbContext>) ||
                         descriptor.ServiceType == typeof(DbContextOptions) ||
                         descriptor.ServiceType == typeof(AppDbContext) ||
+                        descriptor.ServiceType == typeof(PostgreSqlAppDbContext) ||
                         (descriptor.ServiceType.IsGenericType &&
-                         descriptor.ServiceType.GetGenericTypeDefinition() == typeof(IDbContextOptionsConfiguration<>) &&
-                         descriptor.ServiceType.GenericTypeArguments[0] == typeof(AppDbContext)))
+                         (descriptor.ServiceType.GetGenericTypeDefinition() == typeof(DbContextOptions<>) ||
+                          descriptor.ServiceType.GetGenericTypeDefinition() == typeof(IDbContextOptionsConfiguration<>)) &&
+                         (descriptor.ServiceType.GenericTypeArguments[0] == typeof(AppDbContext) ||
+                          descriptor.ServiceType.GenericTypeArguments[0] == typeof(PostgreSqlAppDbContext))))
                     .ToList();
 
                 foreach (var registration in registrations)
@@ -89,7 +102,7 @@ internal static class TestHost
                     services.Remove(registration);
                 }
 
-                services.AddDbContext<AppDbContext>(options => options.UseSqlServer(_connectionString));
+                services.AddCommerceCoreDatabase(_provider, _connectionString);
 
                 // Configure<>() runs after the app's own configuration binding,
                 // so the test key always wins over user secrets.

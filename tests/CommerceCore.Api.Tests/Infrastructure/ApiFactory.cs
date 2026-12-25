@@ -10,12 +10,13 @@ using Microsoft.Extensions.Hosting;
 namespace CommerceCore.Api.Tests.Infrastructure;
 
 /// <summary>
-/// Boots the real API against a unique LocalDB database.
+/// Boots the real API against a unique throwaway database for the selected
+/// test provider (SQL Server by default, PostgreSQL when configured).
 /// <para>
 /// A separate database per factory instance keeps test runs isolated. The
-/// real EF Core migrations are applied, so the schema and the filtered unique
-/// index are exactly what production will use. The database is deleted when
-/// the factory is disposed.
+/// real EF Core migrations for that provider are applied, so the schema and
+/// filtered unique indexes are exactly what production will use. The database
+/// is deleted when the factory is disposed.
 /// </para>
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>
@@ -57,38 +58,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         _generalPermitLimit = generalPermitLimit;
     }
 
-    private string ConnectionString
-    {
-        get
-        {
-            // Local development defaults to LocalDB (Windows only). CI (or any
-            // other development machine) can point the suite at a real SQL
-            // Server instance instead. The database name stays unique per
-            // factory, so the isolation guard in CreateHost still applies.
-            var server = Environment.GetEnvironmentVariable("COMMERCECORE_TEST_SQLSERVER");
-
-            if (!string.IsNullOrWhiteSpace(server))
-            {
-                var user = Environment.GetEnvironmentVariable("COMMERCECORE_TEST_SQL_USER") ?? "sa";
-                var password = Environment.GetEnvironmentVariable("COMMERCECORE_TEST_SQL_PASSWORD") ?? string.Empty;
-
-                var builder = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder
-                {
-                    DataSource = server,
-                    InitialCatalog = _databaseName,
-                    UserID = user,
-                    Password = password,
-                    Encrypt = true,
-                    TrustServerCertificate = true,
-                    ConnectTimeout = 30
-                };
-
-                return builder.ConnectionString;
-            }
-
-            return $"Server=(localdb)\\MSSQLLocalDB;Database={_databaseName};Trusted_Connection=True;TrustServerCertificate=True";
-        }
-    }
+    private string ConnectionString =>
+        TestDatabaseSettings.CreateIsolatedConnectionString(_databaseName);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -97,13 +68,14 @@ public class ApiFactory : WebApplicationFactory<Program>
         // built). ConfigureAppConfiguration would run too late for them. This
         // also keeps the suite independent of user secrets and CI environment.
         builder.UseSetting("ConnectionStrings:DefaultConnection", ConnectionString);
+        builder.UseSetting(DatabaseProviderConfiguration.ConfigurationKey, TestDatabaseSettings.ProviderName);
         builder.UseSetting("ProductImages:RootPath", _productImagesRoot);
 
         builder.ConfigureServices(services =>
         {
-            // Program.cs registers AppDbContext with the development
-            // connection string. Remove those registrations and register the
-            // context again, pointed at this factory's throwaway database.
+            // Program.cs registers the context with the development connection
+            // string. Remove those registrations and register the context
+            // again, pointed at this factory's throwaway database.
             //
             // This runs after the app's own registrations, which is why the
             // replacement wins. Adding a configuration source instead is not
@@ -111,12 +83,14 @@ public class ApiFactory : WebApplicationFactory<Program>
             // after the test's, so user secrets can override the test value.
             var registrations = services
                 .Where(descriptor =>
-                    descriptor.ServiceType == typeof(DbContextOptions<AppDbContext>) ||
                     descriptor.ServiceType == typeof(DbContextOptions) ||
                     descriptor.ServiceType == typeof(AppDbContext) ||
+                    descriptor.ServiceType == typeof(PostgreSqlAppDbContext) ||
                     (descriptor.ServiceType.IsGenericType &&
-                     descriptor.ServiceType.GetGenericTypeDefinition() == typeof(IDbContextOptionsConfiguration<>) &&
-                     descriptor.ServiceType.GenericTypeArguments[0] == typeof(AppDbContext)))
+                     (descriptor.ServiceType.GetGenericTypeDefinition() == typeof(DbContextOptions<>) ||
+                      descriptor.ServiceType.GetGenericTypeDefinition() == typeof(IDbContextOptionsConfiguration<>)) &&
+                     (descriptor.ServiceType.GenericTypeArguments[0] == typeof(AppDbContext) ||
+                      descriptor.ServiceType.GenericTypeArguments[0] == typeof(PostgreSqlAppDbContext))))
                 .ToList();
 
             foreach (var registration in registrations)
@@ -124,7 +98,7 @@ public class ApiFactory : WebApplicationFactory<Program>
                 services.Remove(registration);
             }
 
-            services.AddDbContext<AppDbContext>(options => options.UseSqlServer(ConnectionString));
+            TestDatabaseSettings.RegisterDbContext(services, ConnectionString);
 
             // Supply test-only JWT settings and a generous auth rate limit.
             // These Configure actions run after the app's own configuration

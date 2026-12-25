@@ -55,7 +55,7 @@ public class RefreshTokenService : IRefreshTokenService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "UX_RefreshTokens_TokenHash"))
         {
             // Extremely unlikely collision on the unique hash index
             _logger.LogWarning("Refresh token hash collision on issue (CustomerId={CustomerId})", customer.Id);
@@ -275,7 +275,7 @@ public class RefreshTokenService : IRefreshTokenService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "UX_RefreshTokens_TokenHash"))
         {
             _logger.LogWarning("Refresh token hash collision on rotation (CustomerId={CustomerId})", customer.Id);
             return new RefreshTokenRotationResult(

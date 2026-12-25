@@ -21,7 +21,8 @@ Set these in Render's environment settings, never in Git:
 
 - `ConnectionStrings__DefaultConnection`: Azure SQL connection string using
   `Encrypt=True;TrustServerCertificate=False`, preferably the least-privilege
-  `cc_app` login for runtime.
+  `cc_app` login for runtime. SQL Server remains the default provider because
+  `Database__Provider` can be omitted (or set to `SqlServer`).
 - `Jwt__Key`: a strong secret signing key.
 - `ProductImages__StorageMode=B2`.
 - `ProductImages__B2Endpoint`, `B2BucketName`, `B2AccessKeyId`,
@@ -43,6 +44,35 @@ credentials and signed URLs are not logged.
    `/health/ready` after configuring Render.
 4. Use `cc_migrator` only for approved EF migrations; use `cc_app` at runtime.
 
+## Neon PostgreSQL option
+
+If PostgreSQL is chosen instead of Azure SQL for the Render API:
+
+- Set `Database__Provider=PostgreSql` and set
+  `ConnectionStrings__DefaultConnection` to the Neon TLS connection string from
+  Render's secret environment settings. Never commit the Neon password or full
+  connection string.
+- Use the direct (non-pooler) Neon endpoint for migrations when both endpoints
+  are offered, keep TLS enabled, and prefer a least-privilege runtime role.
+  Never point test variables or CI at Neon.
+- Apply the PostgreSQL migration set explicitly; the API never migrates on
+  startup. PostgreSQL migrations live in
+  `src/CommerceCore.Api/Data/Migrations/PostgreSql/` and use
+  `__EFMigrationsHistory_PostgreSql`, separate from SQL Server:
+
+  ```powershell
+  $env:Database__Provider = "PostgreSql"
+  $env:ConnectionStrings__DefaultConnection = "<Neon connection string from a secret store>"
+  dotnet ef migrations has-pending-model-changes --context PostgreSqlAppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+  dotnet ef migrations script --context PostgreSqlAppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api -o artifacts/migrations-postgresql.sql
+  ```
+
+  Review the generated script and apply it as an approved manual step (for
+  example with `psql` or the Neon SQL editor), then verify `/health/ready`.
+  Never apply SQL Server migrations to PostgreSQL or the reverse. The
+  PostgreSQL and Neon deployment steps remain manual and are not performed by
+  repository tests or CI.
+
 ## Local validation
 
 ```powershell
@@ -51,6 +81,6 @@ vercel build --local
 # No cloud resource or production service is contacted by repository tests.
 ```
 
-The Render and Vercel service names/hostnames, Azure SQL resource, firewall,
-B2 bucket, credentials, DNS and provider settings remain manual deployment
-steps.
+The Render and Vercel service names/hostnames, Azure SQL resource (or Neon
+project/database), firewall, B2 bucket, credentials, DNS and provider settings
+remain manual deployment steps.

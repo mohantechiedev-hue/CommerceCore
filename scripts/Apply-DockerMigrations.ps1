@@ -411,7 +411,7 @@ function Invoke-DockerMigrations {
 
         $project = Join-Path $RepoRoot 'src/CommerceCore.Api'
         Invoke-WithProcessConnectionString -ConnectionString $connectionString -Action {
-            & dotnet ef database update --project $project --startup-project $project
+            & dotnet ef database update --context AppDbContext --project $project --startup-project $project
             if ($LASTEXITCODE -ne 0) {
                 throw "dotnet ef database update failed with exit code $LASTEXITCODE."
             }

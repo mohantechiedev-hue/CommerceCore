@@ -9,6 +9,13 @@ namespace CommerceCore.Api.Data.Configurations;
 /// </summary>
 public class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
+    private readonly DatabaseProvider _provider;
+
+    public OrderConfiguration(DatabaseProvider provider)
+    {
+        _provider = provider;
+    }
+
     public void Configure(EntityTypeBuilder<Order> builder)
     {
         builder.ToTable("Orders");
@@ -43,11 +50,23 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.ShippingPostalCode).HasMaxLength(20);
         builder.Property(o => o.ShippingCountry).HasMaxLength(100);
 
-        // RowVersion for optimistic concurrency
-        builder.Property(o => o.RowVersion)
-            .IsRequired()
-            .IsRowVersion()
-            .IsConcurrencyToken();
+        // RowVersion for optimistic concurrency.
+        // PostgreSQL uses the built-in xmin system column via Npgsql.
+        if (_provider == DatabaseProvider.PostgreSql)
+        {
+            builder.Ignore(o => o.RowVersion);
+            builder.Property<uint>("xmin")
+                .HasColumnType("xid")
+                .ValueGeneratedOnAddOrUpdate()
+                .IsConcurrencyToken();
+        }
+        else
+        {
+            builder.Property(o => o.RowVersion)
+                .IsRequired()
+                .IsRowVersion()
+                .IsConcurrencyToken();
+        }
 
         // Indexes for common queries
         builder.HasIndex(o => o.CustomerId)

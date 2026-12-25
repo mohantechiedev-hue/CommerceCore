@@ -212,7 +212,7 @@ public class ProductService : IProductService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "IX_Products_Sku"))
         {
             // The filtered unique index is the final guard. Two concurrent
             // requests can both pass the check above; the database rejects
@@ -293,7 +293,7 @@ public class ProductService : IProductService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "IX_Products_Sku"))
         {
             throw new DuplicateProductSkuException(product.Sku);
         }

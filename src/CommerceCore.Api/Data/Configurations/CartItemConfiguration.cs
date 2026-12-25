@@ -9,6 +9,13 @@ namespace CommerceCore.Api.Data.Configurations;
 /// </summary>
 public class CartItemConfiguration : IEntityTypeConfiguration<CartItem>
 {
+    private readonly DatabaseProvider _provider;
+
+    public CartItemConfiguration(DatabaseProvider provider)
+    {
+        _provider = provider;
+    }
+
     public void Configure(EntityTypeBuilder<CartItem> builder)
     {
         builder.ToTable("CartItems");
@@ -31,11 +38,24 @@ public class CartItemConfiguration : IEntityTypeConfiguration<CartItem>
         builder.Property(i => i.CreatedAtUtc)
             .IsRequired();
 
-        // RowVersion for optimistic concurrency
-        builder.Property(i => i.RowVersion)
-            .IsRequired()
-            .IsRowVersion()
-            .IsConcurrencyToken();
+        // RowVersion for optimistic concurrency.
+        // SQL Server maintains rowversion automatically. PostgreSQL uses its
+        // xmin system column through the installed Npgsql provider instead.
+        if (_provider == DatabaseProvider.PostgreSql)
+        {
+            builder.Ignore(i => i.RowVersion);
+            builder.Property<uint>("xmin")
+                .HasColumnType("xid")
+                .ValueGeneratedOnAddOrUpdate()
+                .IsConcurrencyToken();
+        }
+        else
+        {
+            builder.Property(i => i.RowVersion)
+                .IsRequired()
+                .IsRowVersion()
+                .IsConcurrencyToken();
+        }
 
         // Many-to-one: CartItem -> Cart
         builder.HasOne(i => i.Cart)

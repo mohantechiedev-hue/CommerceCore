@@ -10,6 +10,13 @@ namespace CommerceCore.Api.Data.Configurations;
 /// </summary>
 public class CategoryConfiguration : IEntityTypeConfiguration<Category>
 {
+    private readonly DatabaseProvider _provider;
+
+    public CategoryConfiguration(DatabaseProvider provider)
+    {
+        _provider = provider;
+    }
+
     public void Configure(EntityTypeBuilder<Category> builder)
     {
         builder.ToTable("Categories");
@@ -30,8 +37,15 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
         // deactivated category's name becomes available again.
         // SQL Server's default collation is case-insensitive, so "Books" and
         // "books" are treated as duplicates.
-        builder.HasIndex(c => c.Name)
-            .IsUnique()
-            .HasFilter("[IsActive] = 1");
+        //
+        // PostgreSQL's default collation is case-sensitive. Its migration
+        // creates a case-insensitive partial unique index on lower("Name")
+        // instead of relying on this model index.
+        if (_provider != DatabaseProvider.PostgreSql)
+        {
+            builder.HasIndex(c => c.Name)
+                .IsUnique()
+                .HasFilter("[IsActive] = 1");
+        }
     }
 }

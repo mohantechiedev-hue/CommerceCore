@@ -62,7 +62,7 @@ public class AuthService : IAuthService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlServerErrorHelper.IsUniqueConstraintViolation(exception))
+        catch (DbUpdateException exception) when (UniqueConstraintErrorHelper.IsUniqueConstraintViolation(exception, "IX_Customers_Email_Active"))
         {
             // Two simultaneous registrations can both pass the check above.
             // The filtered unique index rejects the second insert; report it

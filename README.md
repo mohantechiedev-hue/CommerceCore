@@ -5,7 +5,8 @@
 CommerceCore is a full-stack learning project that behaves like a small real
 store: a product catalogue, customer accounts, a cart, checkout, order history
 and an admin back office. It is a **modular monolith** — one ASP.NET Core API,
-one React SPA and one SQL Server database — chosen because it is easy to run,
+one React SPA and one SQL Server database by default (with optional PostgreSQL /
+Neon support) - chosen because it is easy to run,
 easy to explain in an interview and still exercises the parts that matter in
 real systems.
 
@@ -86,7 +87,7 @@ real systems.
 | Language | C# 13 / .NET 10 |
 | Web API | ASP.NET Core Web API (controllers) |
 | Data access | Entity Framework Core 10 |
-| Database | SQL Server 2022 |
+| Database | SQL Server 2022 (default) or PostgreSQL via Npgsql (Neon-compatible) |
 | Authentication | ASP.NET Core JWT Bearer + custom refresh-token service |
 | Password hashing | ASP.NET Core `PasswordHasher<T>` (PBKDF2) |
 | Frontend | React 19 + TypeScript + Vite |
@@ -94,7 +95,7 @@ real systems.
 | HTTP client | Axios |
 | Styling | Hand-written CSS with design tokens |
 | Frontend tests | Vitest + Testing Library + jsdom |
-| Backend tests | xUnit + `WebApplicationFactory` + real SQL Server |
+| Backend tests | xUnit + `WebApplicationFactory` + real SQL Server or PostgreSQL (provider-parameterized) |
 | Reverse proxy / TLS | Caddy 2 |
 | Containers | Docker + Docker Compose v2 |
 | CI | GitHub Actions |
@@ -169,9 +170,10 @@ CommerceCore/
 │   ├── Controllers/          HTTP endpoints (auth, catalogue, cart, orders, admin)
 │   ├── Services/             business logic and EF Core queries
 │   ├── Data/
-│   │   ├── AppDbContext.cs
-│   │   ├── Configurations/   table mappings, indexes, delete behaviour
-│   │   └── Migrations/       the single source of schema truth
+│   │   ├── AppDbContext.cs   SQL Server default context
+│   │   ├── PostgreSqlAppDbContext.cs  PostgreSQL context
+│   │   ├── Configurations/   provider-aware table mappings and indexes
+│   │   └── Migrations/       SQL Server migrations + PostgreSql/ migration set
 │   ├── Dtos/                 request/response contracts (entities are never bound)
 │   ├── Models/               EF Core entities
 │   ├── Security/             options, policies, password validation
@@ -219,7 +221,11 @@ CommerceCore/
 
 ## Database design
 
-SQL Server, created and changed **only** through EF Core migrations.
+SQL Server remains the default provider. The same entity model is mapped for
+PostgreSQL when `Database:Provider=PostgreSql` is configured; each provider has
+its own migration set and must be changed **only** through its EF Core
+migrations. See [Database provider selection and PostgreSQL](#database-provider-selection-and-postgresql)
+below.
 
 | Table | Purpose | Important constraints |
 | --- | --- | --- |
@@ -232,7 +238,7 @@ SQL Server, created and changed **only** through EF Core migrations.
 | `Orders` | Placed orders | FK to customer; status index; `RowVersion`; shipping-address snapshot columns |
 | `OrderItems` | Order lines | Product name/SKU/unit-price snapshots; restrict product delete |
 | `RefreshTokens` | Refresh-token history | Unique SHA-256 token hash; family id for rotation; cascade from customer |
-| `__EFMigrationsHistory` | Applied migrations | Managed by EF Core |
+| `__EFMigrationsHistory` / `__EFMigrationsHistory_PostgreSql` | Applied migrations | Separate history per provider; managed by EF Core |
 
 Relationships:
 
@@ -252,9 +258,15 @@ Design notes:
 - **Soft delete preserves references.** Categories and products are
   deactivated, not physically deleted. SKU and category-name uniqueness apply
   only to active rows, so a name can be reused later.
-- **`RowVersion` prevents lost updates.** Cart-item quantities and order status
-  changes use optimistic concurrency; a stale update is rejected instead of
-  silently overwriting another request.
+- **Optimistic concurrency prevents lost updates.** SQL Server uses
+  `rowversion`; PostgreSQL maps Npgsql's `xmin` system column as the shadow
+  concurrency token. Cart-item quantities and order status changes reject a
+  stale update instead of silently overwriting another request.
+- **Provider-specific indexes and defaults.** Filtered indexes use each
+  provider's syntax; PostgreSQL adds a case-insensitive partial unique index on
+  active category names (`lower("Name")`) to match SQL Server's default
+  collation. Product timestamps default to `SYSUTCDATETIME()` on SQL Server and
+  `now()` on PostgreSQL.
 - **Money is `decimal`.** Prices and totals never use floating point.
 
 ---
@@ -464,7 +476,7 @@ the schema itself.
 cd src/CommerceCore.Api
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=CommerceCore;Trusted_Connection=True;TrustServerCertificate=True"
 dotnet user-secrets set "Jwt:Key" "<at-least-32-random-characters>"
-dotnet ef database update
+dotnet ef database update --context AppDbContext
 dotnet run
 ```
 
@@ -476,6 +488,56 @@ npm run dev
 ```
 
 Open http://localhost:5173.
+
+### Database provider selection and PostgreSQL
+
+SQL Server is the default whenever `Database:Provider` is not set, so existing
+SQL Server setups and `ConnectionStrings:DefaultConnection` values keep
+working. Supported values are `SqlServer` and `PostgreSql`; any other value
+fails startup without echoing the configured value.
+
+The SQL Server migration set lives in
+`src/CommerceCore.Api/Data/Migrations/` and uses
+`__EFMigrationsHistory`. The independent PostgreSQL set lives in
+`src/CommerceCore.Api/Data/Migrations/PostgreSql/` and uses
+`__EFMigrationsHistory_PostgreSql`. Never apply SQL Server migrations or SQL
+Server scripts to PostgreSQL (or the reverse). The API never runs migrations
+on startup.
+
+**SQL Server:**
+
+```powershell
+# Connection string comes from user secrets or ConnectionStrings__DefaultConnection.
+dotnet ef migrations has-pending-model-changes --context AppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+dotnet ef database update --context AppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+```
+
+**PostgreSQL (local disposable server or Neon):**
+
+```powershell
+# Never commit these values. Use user secrets, environment variables or the
+# hosting provider's secret settings.
+$env:Database__Provider = "PostgreSql"
+$env:ConnectionStrings__DefaultConnection = "Host=<host>;Database=<database>;Username=<user>;Password=<password>;SSL Mode=Require;Trust Server Certificate=false"
+
+dotnet ef migrations has-pending-model-changes --context PostgreSqlAppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+dotnet ef database update --context PostgreSqlAppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api
+```
+
+For a real Neon database, generate and review a script before applying it:
+
+```powershell
+dotnet ef migrations script --context PostgreSqlAppDbContext --project src/CommerceCore.Api --startup-project src/CommerceCore.Api -o artifacts/migrations-postgresql.sql
+```
+
+Use the provider-supplied Neon connection string with TLS enabled, keep
+credentials out of source and logs, and prefer a least-privilege application
+role for runtime. When Neon gives pooler and direct endpoints, use the direct
+endpoint for schema migrations. The PostgreSQL design-time factory requires
+`Database:Provider=PostgreSql` explicitly, and the SQL Server factory refuses to
+run while PostgreSQL is selected, so a migration command cannot silently target
+the wrong provider. No real Neon or cloud database is contacted by repository
+tests or CI.
 
 ---
 
@@ -501,7 +563,8 @@ Environment variables use `__` for nesting (for example
 
 | Key | Default | Notes |
 | --- | --- | --- |
-| `ConnectionStrings:DefaultConnection` | none | Required; API refuses to start without it |
+| `ConnectionStrings:DefaultConnection` | none | Required; API refuses to start without it; SQL Server by default or PostgreSQL connection string when selected |
+| `Database:Provider` | `SqlServer` | `SqlServer` or `PostgreSql`; unsupported values fail startup; PostgreSQL migration commands require it explicitly |
 | `Jwt:Key` | none | Required; at least 32 bytes |
 | `Jwt:Issuer` | `CommerceCore` | Must match validation |
 | `Jwt:Audience` | `CommerceCoreClients` | Must match validation |
@@ -604,8 +667,8 @@ docker compose --profile core config --quiet
 docker compose -f docker-compose.prod.yml --env-file .env.production.example config --quiet
 ```
 
-Backend tests use LocalDB by default on Windows. To point them at any SQL
-Server (the reliable choice for CI or a busy machine):
+Backend tests use SQL Server LocalDB by default on Windows. To point them at
+any SQL Server (the reliable choice for CI or a busy machine):
 
 ```powershell
 $env:COMMERCECORE_TEST_SQLSERVER = "127.0.0.1,1433"
@@ -614,18 +677,50 @@ $env:COMMERCECORE_TEST_SQL_PASSWORD = "<password>"
 dotnet test CommerceCore.sln
 ```
 
-Each test fixture creates a uniquely named database, applies the real
-migrations, and drops it on dispose. Tests never touch the application
-database. `xunit.runner.json` caps the suite at two parallel collections so a
-small SQL Server container is not asked to create several databases at once;
+To run the same provider-parameterized integration suite against a
+**disposable** PostgreSQL server, set the provider and either a connection
+string or separate credentials:
+
+```powershell
+$env:COMMERCECORE_TEST_PROVIDER = "PostgreSql"
+$env:COMMERCECORE_TEST_POSTGRES = "Host=127.0.0.1;Port=5432;Database=postgres;Username=commercecore;Password=<disposable-password>"
+dotnet test CommerceCore.sln
+
+# Alternatively, keep the password out of the connection string:
+# $env:COMMERCECORE_TEST_POSTGRES_HOST = "127.0.0.1"
+# $env:COMMERCECORE_TEST_POSTGRES_PORT = "5432"
+# $env:COMMERCECORE_TEST_POSTGRES_USER = "commercecore"
+# $env:COMMERCECORE_TEST_POSTGRES_PASSWORD = "<disposable-password>"
+# $env:COMMERCECORE_TEST_POSTGRES_DATABASE = "postgres"
+```
+
+Each test fixture creates a uniquely named database, applies that provider's
+real migrations, and drops it on dispose. **Never point PostgreSQL test
+variables at Neon or any shared/real database**; the suite creates and drops
+databases. `xunit.runner.json` caps the suite at two parallel collections so a
+small database container is not asked to create several databases at once;
 this changes scheduling only, never which assertions run.
+
+Provider selection, model compatibility and query-translation checks require no
+database and run in both modes. CI runs the full suite in separate SQL Server
+2022 and PostgreSQL 17 jobs, including each context's
+`migrations has-pending-model-changes --context ...` check. The PostgreSQL CI
+job requires a `COMMERCECORE_CI_POSTGRES_PASSWORD` repository secret for its
+ephemeral service container (alongside the existing
+`COMMERCECORE_CI_SQL_PASSWORD`).
 
 ### What is covered
 
 - Auth: register/login/refresh/logout, cookie flags, CSRF, rotation and reuse
   detection, no debug headers.
 - Catalogue, cart, checkout, order status transitions, stock restoration,
-  authorization and concurrency.
+  authorization and concurrency, run against the selected real provider
+  (SQL Server or PostgreSQL), including provider-specific unique constraints,
+  refresh tokens, category case-insensitive uniqueness, admin order-number
+  search and health endpoints.
+- Provider selection, design-time wrong-provider safeguards, model mapping
+  (`rowversion` versus `xmin`, filtered indexes and defaults), and PostgreSQL
+  query translation (no database required).
 - Addresses, customer management and password rules.
 - Product image signature validation and file lifecycle.
 - Rate limiting, security headers, correlation IDs and health endpoints.
@@ -749,8 +844,8 @@ chmod 600 .env.production
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d sqlserver
 
 # 4. Apply the database schema as an explicit, reviewed step.
-#    Generate an idempotent script from a trusted workstation with the .NET SDK:
-#      dotnet ef migrations script --idempotent \
+#    Generate an idempotent SQL Server script from a trusted workstation with the .NET SDK:
+#      dotnet ef migrations script --idempotent --context AppDbContext \
 #        --project src/CommerceCore.Api --startup-project src/CommerceCore.Api \
 #        -o artifacts/migrations.sql
 #    Copy artifacts/migrations.sql to the server, then:
@@ -868,7 +963,7 @@ API does not confirm that the order exists.
 | Magic-byte image validation + generated names | A renamed `.exe` cannot pass as an image; client paths never reach the filesystem. |
 | Caddy as the only entry point | One place for TLS, routing and compression; the API and database stay private. |
 | Health split into live/ready | Liveness must not fail because SQL Server is briefly unavailable; readiness must. |
-| Real SQL Server in tests | In-memory providers hide SQL-specific behaviour (filtered indexes, row versions, transactions). |
+| Real SQL Server and PostgreSQL in tests | In-memory providers hide SQL-specific behaviour (filtered indexes, concurrency tokens, locking, transactions). SQL Server stays the default; PostgreSQL is an explicit, independently migrated provider. |
 
 ---
 
@@ -900,6 +995,11 @@ These are deliberate boundaries, not hidden bugs:
   use least-privilege logins and full certificate validation.
 - **No centralized monitoring.** Logs are structured and rotated, but there is
   no metrics/tracing backend.
+- **PostgreSQL is an additional provider, not the default deployment.**
+  SQL Server remains the default local Docker stack. PostgreSQL/Neon migrations
+  and deployment are explicit operator steps; the API still never migrates on
+  startup. PostgreSQL has its own migration set and is verified only against a
+  disposable PostgreSQL server, never Neon.
 
 ---
 

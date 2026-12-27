@@ -10,15 +10,35 @@ public sealed class AmazonB2ObjectClient : IB2ObjectClient
 
     public AmazonB2ObjectClient(IAmazonS3 client) => _client = client;
 
-    public Task PutAsync(string bucket, string key, Stream content, string contentType, CancellationToken cancellationToken) =>
-        _client.PutObjectAsync(new PutObjectRequest
+    public async Task PutAsync(
+        string bucket,
+        string key,
+        Stream content,
+        string contentType,
+        CancellationToken cancellationToken)
+    {
+        // Backblaze B2 is stricter than Amazon S3 about streamed/chunked
+        // PutObject requests. Buffering gives the SDK a seekable stream and an
+        // exact length, while disabling chunk encoding keeps the signed request
+        // a conventional fixed-length HTTPS PUT. Payload signing and checksum
+        // validation remain enabled by the SDK defaults.
+        await using var bufferedContent = new MemoryStream();
+        await content.CopyToAsync(bufferedContent, cancellationToken);
+        bufferedContent.Position = 0;
+
+        var request = new PutObjectRequest
         {
             BucketName = bucket,
             Key = key,
-            InputStream = content,
+            InputStream = bufferedContent,
             ContentType = contentType,
+            UseChunkEncoding = false,
             AutoCloseStream = false
-        }, cancellationToken);
+        };
+        request.Headers.ContentLength = bufferedContent.Length;
+
+        await _client.PutObjectAsync(request, cancellationToken);
+    }
 
     public Task DeleteAsync(string bucket, string key, CancellationToken cancellationToken) =>
         _client.DeleteObjectAsync(new DeleteObjectRequest { BucketName = bucket, Key = key }, cancellationToken);

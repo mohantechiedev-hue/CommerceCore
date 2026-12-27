@@ -26,7 +26,7 @@ services:
       - key: ProductImages__B2SecretAccessKey
         sync: false
       - key: ProductImages__B2Region
-        value: us-west-004
+        value: us-east-005
       - key: ProductImages__B2UrlExpiryMinutes
         value: "15"
       - key: ProductImages__B2KeyPrefix
